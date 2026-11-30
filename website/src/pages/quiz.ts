@@ -44,7 +44,7 @@ function show() {
   const q = round[index];
   busy = false;
   face('chip-main');
-  bubble.textContent = q.prompt;
+  bubble.textContent = q.bubble ?? q.prompt;
   paintDots();
   if (q.kind === 'count') {
     qcard.innerHTML = `<div class="stars" aria-label="${q.stars} ngôi sao">${Array.from(

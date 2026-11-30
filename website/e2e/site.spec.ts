@@ -65,3 +65,13 @@ test('a store link asks an adult first', async ({ page }) => {
   await expect(page.locator('#gate')).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe('/');
 });
+
+test('app screenshots sit fully inside the page', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const width = page.viewportSize()!.width;
+  for (const img of await page.locator('.shots img').all()) {
+    const box = (await img.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+});

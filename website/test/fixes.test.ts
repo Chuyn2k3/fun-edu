@@ -76,3 +76,19 @@ describe('muting mid-round', () => {
     expect(next).toHaveLength(round.length);
   });
 });
+
+describe('Chíp bubble', () => {
+  it('does not repeat the sum shown on the big card', async () => {
+    const { makeRound } = await import('../src/quiz/generate');
+    let seed = 7;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const adds = Array.from({ length: 10 }, () => makeRound(rng, { voice: false }))
+      .flat()
+      .filter((q) => q.kind === 'add');
+    expect(adds.length).toBeGreaterThan(0);
+    for (const q of adds) {
+      expect(q.bubble).toBe('Bé tính nhé!');
+      expect(q.prompt).toMatch(/\+/);
+    }
+  });
+});

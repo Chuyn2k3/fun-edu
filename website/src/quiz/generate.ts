@@ -4,6 +4,8 @@
 export type Q = {
   kind: 'count' | 'add' | 'letter';
   prompt: string;
+  /** What Chíp's bubble says, when it differs from the prompt. */
+  bubble?: string;
   speech: string;
   choices: string[];
   correct: number;
@@ -63,6 +65,7 @@ function add(rng: Rng): Q {
   return {
     kind: 'add',
     prompt: `${a} + ${b} = ?`,
+    bubble: 'Bé tính nhé!',
     speech: `${a} cộng ${b} bằng mấy?`,
     a,
     b,
