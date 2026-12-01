@@ -68,12 +68,19 @@ DictationError _fromStroke(StrokeError e) => switch (e) {
 /// the same window coordinates. The child's glyph is first moved and scaled
 /// (one factor) so its box matches the model's, so a well-formed glyph
 /// written a little off-place or off-size passes; each stroke is then
-/// graded in order with [gradeStroke] and [config].
+/// graded in order with [gradeStroke] and [config] — or [barConfig] for
+/// model strokes that are short straight bars ([isBar]).
 DictationResult gradeDictation(
   Glyph model,
   List<Stroke> drawn,
-  GradeConfig config,
-) {
+  GradeConfig config, {
+  GradeConfig? barConfig,
+  bool Function(Stroke model, GradeConfig config)? isBar,
+}) {
+  GradeConfig configFor(int j) =>
+      barConfig != null && isBar != null && isBar(model.strokes[j], config)
+          ? barConfig
+          : config;
   final n = model.strokes.length;
   if (drawn.length < n) {
     return DictationResult(
@@ -116,7 +123,7 @@ DictationResult gradeDictation(
 
   final results = [
     for (var i = 0; i < n; i++)
-      gradeStroke(aligned[i], model.strokes[i], config),
+      gradeStroke(aligned[i], model.strokes[i], configFor(i)),
   ];
   final wrong = results.indexWhere((r) => !r.ok);
   if (wrong < 0) {
@@ -125,7 +132,7 @@ DictationResult gradeDictation(
   var error = _fromStroke(results[wrong].error!);
   for (var j = 0; j < n; j++) {
     if (j == wrong) continue;
-    final other = gradeStroke(aligned[wrong], model.strokes[j], config);
+    final other = gradeStroke(aligned[wrong], model.strokes[j], configFor(j));
     if (other.ok || other.error == StrokeError.wrongDirection) {
       error = DictationError.wrongOrder;
       break;

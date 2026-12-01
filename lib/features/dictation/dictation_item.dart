@@ -102,7 +102,9 @@ class _DictationItemState extends ConsumerState<DictationItem>
     with SingleTickerProviderStateMixin {
   /// The model on the group paper: grading, flashes and tracing use it.
   late final Glyph _model = glyphInGroup(widget.glyph, widget.group);
-  late final GradeConfig _config = const GradeConfig().forGlyph(_model);
+  late final GradeConfig _config = dictationConfig(widget.glyph, widget.group);
+  late final GradeConfig _barConfig =
+      dictationConfig(widget.glyph, widget.group, bar: true);
   late final AnimationController _flash;
   late final Speaker _speaker = ref.read(speakerProvider);
 
@@ -189,7 +191,8 @@ class _DictationItemState extends ConsumerState<DictationItem>
 
   Future<void> _check() async {
     if (_over || _ink.isEmpty || _faded || _tracing != null) return;
-    final result = gradeDictation(_model, List.of(_ink), _config);
+    final result = gradeDictation(_model, List.of(_ink), _config,
+        barConfig: _barConfig, isBar: isShortBar);
     if (result.ok) {
       _over = true;
       final strokes = [

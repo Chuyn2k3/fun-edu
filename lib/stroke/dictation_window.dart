@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'geometry.dart';
 import 'glyph.dart';
+import 'grader.dart';
 
 /// The ô li a dictated glyph is written on. One paper per group, so the
 /// paper never gives the answer away (a tall letter would get a taller
@@ -70,4 +71,51 @@ Stroke groupToGlyphWindow(Stroke s, Glyph g, GlyphRuling? group) {
         (group.windowY + p.y * group.windowSide - r.windowY) / r.windowSide,
       ),
   ]);
+}
+
+/// Short straight bars (of A, đ, t, f) are graded this much looser than when
+/// tracing — path and endpoints (spec §5: at most ×1.25): no model shows where
+/// they go. Hats, breves and horns keep the tracing grade (their ends are what
+/// tells â from ă), and so do all other strokes (×1.25 on every stroke lets
+/// b, h and k pass for one another).
+const dictationLooseness = 1.25;
+
+/// The tracing config of [g] in its own window (every letter graded relative
+/// to its own size, as when tracing), converted to [group]-paper units.
+/// With [bar], path and endpoint tolerances are loosened by
+/// [dictationLooseness] (for short straight strokes, see [isShortBar]).
+GradeConfig dictationConfig(Glyph g, GlyphRuling? group, {bool bar = false}) {
+  final own = const GradeConfig().forGlyph(g.inWindow());
+  final r = g.ruling;
+  final k = group == null || r == null ? 1.0 : r.windowSide / group.windowSide;
+  final endpoint = own.endpointTolerance;
+  final loose = bar ? dictationLooseness : 1.0;
+  return GradeConfig(
+    samples: own.samples,
+    tolerance: own.tolerance * k * loose,
+    directionRatio: own.directionRatio,
+    minLengthRatio: own.minLengthRatio,
+    maxPointDistance: own.maxPointDistance * k * loose,
+    dotRadius: own.dotRadius * k,
+    dotLength: own.dotLength * k,
+    shortStrokeLength: own.shortStrokeLength * k,
+    endpointTolerance: bar
+        ? (endpoint ?? own.tolerance) * k * loose
+        : endpoint == null
+            ? null
+            : endpoint * k,
+  );
+}
+
+/// Whether [s] is a short straight bar under [config]: shorter than its
+/// short-stroke length and its ends at least 85 % of its length apart
+/// (bars ≈ 0.9–1, hats ≤ 0.6).
+bool isShortBar(Stroke s, GradeConfig config) {
+  final len = pathLength(s.points);
+  if (s.points.length < 2 || len <= 0 || len >= config.shortStrokeLength) {
+    return false;
+  }
+  final a = s.points.first, b = s.points.last;
+  final ends = math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+  return ends >= 0.85 * len;
 }
