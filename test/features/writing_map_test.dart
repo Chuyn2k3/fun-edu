@@ -28,6 +28,7 @@ const _labels = {'net-ngang': 'Nét ngang', 'net-xien': 'Nét xiên'};
 Future<AppDatabase> _pump(
   WidgetTester t, {
   bool master = false,
+  List<String> traced = const [],
   ProgressRepository Function(AppDatabase)? repo,
 }) async {
   final db = AppDatabase(NativeDatabase.memory());
@@ -36,6 +37,12 @@ Future<AppDatabase> _pump(
     await t.runAsync(
       () => ProgressRepository(db, kidId: 1)
           .recordGlyphCompleted('net-ngang', failedStrokes: 0),
+    );
+  }
+  for (final id in traced) {
+    await t.runAsync(
+      () => ProgressRepository(db, kidId: 1)
+          .recordGlyphCompleted(id, failedStrokes: 0),
     );
   }
   final router = GoRouter(
@@ -48,6 +55,10 @@ Future<AppDatabase> _pump(
       GoRoute(
         path: '/subject/viet',
         builder: (_, __) => const WritingMapScreen(),
+      ),
+      GoRoute(
+        path: '/dictation',
+        builder: (_, __) => const Scaffold(body: Text('dictation stub')),
       ),
       GoRoute(
         path: '/practice/:glyphId',
@@ -105,6 +116,28 @@ int _firstRowCount(WidgetTester t) {
 }
 
 void main() {
+  testWidgets('"Nghe – viết" shows from 3 traced digits or letters', (t) async {
+    _setSize(t, 375, 667);
+    await _pump(t, traced: ['so-1', 'chu-a', 'net-xien']);
+    expect(find.text('Nghe – viết'), findsNothing);
+  });
+
+  testWidgets('"Nghe – viết" opens the dictation round', (t) async {
+    _setSize(t, 375, 667);
+    await _pump(t, traced: ['so-1', 'chu-a', 'hoa-a']);
+    expect(find.text('Nghe – viết'), findsOneWidget);
+    expect(
+      t
+          .getSize(find.ancestor(
+              of: find.text('Nghe – viết'), matching: find.byType(Pressable)))
+          .height,
+      greaterThanOrEqualTo(64),
+    );
+    await t.tap(find.text('Nghe – viết'));
+    await t.pumpAndSettle();
+    expect(find.text('dictation stub'), findsOneWidget);
+  });
+
   testWidgets('mastered glyph shows a tick, others do not', (t) async {
     _setSize(t, 375, 667);
     await _pump(t, master: true);

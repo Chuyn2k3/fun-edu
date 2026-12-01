@@ -8,6 +8,7 @@ import '../../learning/writing_sections.dart';
 import '../../progress/progress_repository.dart';
 import '../../stroke/glyph.dart';
 import '../../stroke/glyph_repository.dart';
+import '../dictation/dictation_pick.dart';
 import '../../ui/feedback/feedback.dart';
 import '../../ui/layout/form_factor.dart';
 import '../../ui/theme/depth.dart';
@@ -47,9 +48,21 @@ class _WritingMapScreenState extends ConsumerState<WritingMapScreen> {
     }
   }
 
+  Future<void> _openDictation() async {
+    if (_navigating) return;
+    _navigating = true;
+    try {
+      await context.push('/dictation');
+    } finally {
+      _navigating = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final stats = ref.watch(writingStatsProvider).valueOrNull ?? const {};
+    final canDictate =
+        eligibleDictationIds(stats).length >= dictationMinEligible;
     final available =
         ref.watch(glyphListProvider).valueOrNull ?? const <Glyph>[];
     final byId = {for (final g in available) g.id: g};
@@ -114,6 +127,16 @@ class _WritingMapScreenState extends ConsumerState<WritingMapScreen> {
                     child: CustomScrollView(
                       slivers: [
                         const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                        if (canDictate)
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            sliver: SliverToBoxAdapter(
+                              child: _DictationEntry(
+                                tablet: tablet,
+                                onTap: _openDictation,
+                              ),
+                            ),
+                          ),
                         for (final entry in groupLadder(ids).entries) ...[
                           SliverPadding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -254,6 +277,50 @@ class _GlyphTile extends StatelessWidget {
 }
 
 /// Single-glyph practice: records the glyph only (no lesson stars).
+/// "Nghe – viết": write traced glyphs from Chíp's voice, without a model.
+class _DictationEntry extends StatelessWidget {
+  const _DictationEntry({required this.tablet, required this.onTap});
+
+  final bool tablet;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      builder: (pressed) => Container(
+        height: tablet ? TabletSizes.kidTarget : 64,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: raisedDecoration(
+          accent: Subject.viet.color,
+          tint: Subject.viet.tint,
+          radius: AppRadii.tile,
+          pressed: pressed,
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.hearing_rounded,
+                size: tablet ? 36 : 30, color: Subject.viet.color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Nghe – viết',
+                style: TextStyle(
+                  fontSize: tablet ? 24 : 20,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.text,
+                ),
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded,
+                size: 32, color: AppColors.text),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class PracticeScreen extends ConsumerWidget {
   const PracticeScreen(this.glyphId, {super.key});
 
