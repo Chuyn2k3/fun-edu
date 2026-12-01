@@ -372,21 +372,39 @@ class _GameShelf extends ConsumerWidget {
     final h = heroHeight;
     final travel = ref.watch(exploreIslandEnabledProvider);
     final small = context.isTablet ? 180.0 : 150.0;
+    const hero = _RaceHero(key: ValueKey('hub-race-card'));
     final race = h == null
-        ? const Expanded(child: _RaceHero())
-        : SizedBox(height: h, child: const _RaceHero());
+        ? const Expanded(child: hero)
+        : SizedBox(height: h, child: hero);
+    // Filling a tablet landscape column, the small cards share one row so
+    // the race card keeps its height.
+    final smallCards = h == null && travel
+        ? <Widget>[
+            const SizedBox(height: 18),
+            SizedBox(
+              height: small,
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _FuelHero()),
+                  SizedBox(width: 18),
+                  Expanded(child: _TravelHero()),
+                ],
+              ),
+            ),
+          ]
+        : <Widget>[
+            SizedBox(height: h == null ? 18 : 14),
+            SizedBox(height: small, child: const _FuelHero()),
+            if (travel) ...[
+              SizedBox(height: h == null ? 18 : 14),
+              SizedBox(height: small, child: const _TravelHero()),
+            ],
+          ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: h == null ? MainAxisSize.max : MainAxisSize.min,
-      children: [
-        race,
-        SizedBox(height: h == null ? 18 : 14),
-        SizedBox(height: small, child: const _FuelHero()),
-        if (travel) ...[
-          SizedBox(height: h == null ? 18 : 14),
-          SizedBox(height: small, child: const _TravelHero()),
-        ],
-      ],
+      children: [race, ...smallCards],
     );
   }
 }
@@ -469,16 +487,18 @@ class _FuelHero extends ConsumerWidget {
               ],
             ],
           );
-          return Opacity(
-            opacity: open ? 1 : 0.7,
-            child: Row(
+          // Locked: only the rocket is dimmed; the words keep full contrast.
+          return Row(
               children: [
                 SizedBox(
                   width: c.maxHeight * 0.85,
                   height: c.maxHeight * 0.85,
-                  child: Image.asset(
-                    info?.rocket ?? AppImages.rocketOrange,
-                    fit: BoxFit.contain,
+                  child: Opacity(
+                    opacity: open ? 1 : 0.5,
+                    child: Image.asset(
+                      info?.rocket ?? AppImages.rocketOrange,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -490,7 +510,6 @@ class _FuelHero extends ConsumerWidget {
                   ),
                 ),
               ],
-            ),
           );
         }),
       ),
@@ -622,7 +641,7 @@ class _PostcardsEntry extends ConsumerWidget {
 /// The big "Đua tên lửa" card: space sky, planet, comet, Chíp in its
 /// rocket and the "Đua với Chíp" key (opens the subject picker).
 class _RaceHero extends StatelessWidget {
-  const _RaceHero();
+  const _RaceHero({super.key});
 
   @override
   Widget build(BuildContext context) {

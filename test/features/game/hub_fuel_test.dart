@@ -81,4 +81,26 @@ void main() {
       });
     }
   }
+
+  for (final size in const [Size(1280, 870), Size(1366, 1024)]) {
+    testWidgets('tablet landscape at $size keeps the race card tall', (t) async {
+      await bootGame(t,
+          size: size,
+          extra: [exploreIslandEnabledProvider.overrideWithValue(true)]);
+      await _openHub(t);
+      expect(t.getSize(find.byKey(const ValueKey('hub-race-card'))).height,
+          greaterThanOrEqualTo(280));
+    });
+  }
+
+  testWidgets('the locked card keeps its words at full strength', (t) async {
+    await bootGame(t);
+    await _openHub(t);
+    await t.ensureVisible(find.byKey(_card));
+    final faded = find.ancestor(
+      of: find.text('Bé tô thêm chữ để mở nhé!'),
+      matching: find.byWidgetPredicate((w) => w is Opacity && w.opacity < 1),
+    );
+    expect(faded, findsNothing);
+  });
 }
