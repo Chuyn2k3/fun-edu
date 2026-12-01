@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../fuel/fuel_rules.dart';
 import '../../data/app_database.dart';
 import '../../explore/geography_level.dart';
 import '../../online/sync/device_counters.dart';
@@ -455,6 +456,54 @@ class GameRepository {
           );
       return total;
     });
+  }
+
+  /// Adds [n] cosmic stars (none for n ≤ 0); returns the new total.
+  Future<int> addCosmicStars(int n) {
+    final kid = _requireKid();
+    return _db.transaction(() async {
+      final before = (await _profile(kid))?.cosmicStars ?? 0;
+      if (n <= 0) return before;
+      final uuid = await _kidUuid(kid);
+      final total = await _addCosmicStars(kid, uuid, before, n);
+      await _db.into(_db.gameProfile).insertOnConflictUpdate(
+            GameProfileCompanion(
+              kidId: Value(kid),
+              cosmicStars: Value(total),
+              updatedAt: Value(_now()),
+            ),
+          );
+      return total;
+    });
+  }
+
+  /// "Nạp nhiên liệu" records stay on this device: raw device counters
+  /// without a `game_counters` row are never synced.
+  String _fuelKey(String uuid, FuelMilestone m) => 'fuel.reach:$uuid:${m.index}';
+
+  /// The highest milestone this kid's rocket has reached on this device.
+  Future<FuelMilestone> fuelBest() async {
+    final kid = kidId;
+    if (kid == null) return FuelMilestone.none;
+    final uuid = await _kidUuid(kid);
+    if (uuid == null) return FuelMilestone.none;
+    final counters = DeviceCounterStore(_db);
+    for (final m in FuelMilestone.values.reversed) {
+      if (m == FuelMilestone.none) break;
+      if (await counters.total(_fuelKey(uuid, m)) > 0) return m;
+    }
+    return FuelMilestone.none;
+  }
+
+  /// Notes that the rocket reached [m]; true when it beats the record.
+  Future<bool> recordFuelReach(FuelMilestone m) async {
+    if (m == FuelMilestone.none) return false;
+    final kid = _requireKid();
+    final best = await fuelBest();
+    final uuid = await _kidUuid(kid);
+    if (uuid == null) return false;
+    await DeviceCounterStore(_db).add(_fuelKey(uuid, m), 1);
+    return m.index > best.index;
   }
 
   Future<int> totalStars() async {
