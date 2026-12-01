@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -522,5 +523,5 @@ class DictationFlashPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DictationFlashPainter oldDelegate) =>
-      oldDelegate.t != t || oldDelegate.strokes != strokes;
+      oldDelegate.t != t || !listEquals(oldDelegate.strokes, strokes);
 }

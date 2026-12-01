@@ -126,8 +126,16 @@ từ dữ liệu glyph: các nét cuối ngắn hơn 2.5 ô li, như `shortStrok
      riêng cho dấu **0.5–2.5×** (bé hay viết dấu to; thêm tham số tuỳ chọn
      `minScale/maxScale` cho `gradeDictation`, mặc định 0.6/1.6). Sai → **dấu sai**.
 5. Kết quả: `SyllableResult { ok, error (SyllableError), letterIndex?, inner
-   (DictationResult?), letterTransforms }` — `letterTransforms` để vẽ nét mẫu của chữ
-   sai **đè đúng chỗ bé đã viết chữ đó** (phép căn ngược lại).
+   (DictationResult?), letterStrokes, markStrokes }` — nét bé theo từng chữ / dấu, để
+   vẽ nét mẫu của chữ sai **đè đúng chỗ bé đã viết chữ đó** (căn nét mẫu vào khung bao
+   nét bé).
+6. **Thiếu hoặc thừa đúng một phần phụ / dấu** (tôm → tom, chim không chấm, con →
+   cơn, ba → bá): app thử bỏ một phần phụ của từng chữ, hoặc bỏ từng nét thừa; cách nào
+   khớp thì báo **chữ sai** ở chữ đó (nét thừa: chữ gần nét đó nhất) để Chíp chỉ đúng
+   chữ. Chỉ khi không cách nào giải thích được mới báo "thiếu nét" / "thừa nét".
+   *(Bổ sung sau rà soát.)*
+7. **Chấm của chữ i** phải là một chấm hoặc gạch ngắn (≤ 1/4 cỡ chữ), không phải nét
+   dài kết thúc gần chỗ chấm (áp dụng cả Nghe – viết chữ). *(Bổ sung sau rà soát.)*
 
 Test bắt buộc (với glyph thật, trên khung viết): mọi tiếng trong danh sách viết đúng
 mẫu → đúng; cùng tiếng viết phần phụ dồn sau ("chim": c, h, ı, m rồi chấm i; "tôm":
@@ -168,7 +176,7 @@ thiếu/thừa nét; đổi một chữ (cá → có) → chữ sai.
 
 ## 9. Kiểm thử
 
-- Đơn vị: `test/stroke/syllable_test.dart` (danh sách §7) + tách tiếng (§5: "trời" →
+- Đơn vị: `test/stroke/syllable_model_test.dart` (tách/ghép) và `test/stroke/syllable_grade_test.dart` (danh sách §7) + tách tiếng (§5: "trời" →
   t, r, ơ + huyền trên ơ; "quả" → q, u, a + hỏi trên a; "khăn" → k, h, ă, n, không
   dấu).
 - Widget: lối vào (hai nút, điều kiện hiện), một tiếng đúng / quên dấu / dấu sai chỗ

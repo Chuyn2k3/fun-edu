@@ -24,11 +24,15 @@ Glyph _load(String id) => Glyph.fromJson(
     );
 
 final _glyphs = {
-  for (final id in ['chu-c', 'chu-a', 'chu-o', 'dau-sac']) id: _load(id),
+  for (final id in [
+    'chu-c', 'chu-a', 'chu-o', 'dau-sac', //
+    'chu-t', 'chu-r', 'chu-aw', 'chu-n', 'chu-g',
+  ])
+    id: _load(id),
 };
 
 SyllableModel _model(String w) => buildSyllable(w, 'cờ a ca sắc cá', _glyphs,
-    syllablePaperFor(const ['cá', 'có'], _glyphs));
+    syllablePaperFor(const ['cá', 'có', 'trăng'], _glyphs));
 
 class _Log {
   final wrong = <SyllableResult>[];
@@ -36,7 +40,9 @@ class _Log {
 }
 
 Future<_Log> _pump(WidgetTester t,
-    {Size size = const Size(390, 844), required FakeSpeaker speaker}) async {
+    {Size size = const Size(390, 844),
+    required FakeSpeaker speaker,
+    String word = 'cá'}) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -56,7 +62,7 @@ Future<_Log> _pump(WidgetTester t,
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => SyllableItem(
-                  model: _model('cá'),
+                  model: _model(word),
                   step: 1,
                   totalSteps: 5,
                   onWrong: log.wrong.add,
@@ -196,5 +202,32 @@ void main() {
     await t.pumpAndSettle();
     await t.pump(const Duration(seconds: 10));
     expect(log.done, isEmpty);
+  });
+
+  test('the flash painter repaints only when something changed', () {
+    final a = [_strokes(_model('cá')).first];
+    final b = [_strokes(_model('cá')).first];
+    expect(
+        DictationFlashPainter(a, 0.5)
+            .shouldRepaint(DictationFlashPainter(b, 0.5)),
+        isFalse);
+    expect(
+        DictationFlashPainter(a, 0.5)
+            .shouldRepaint(DictationFlashPainter(b, 0.6)),
+        isTrue);
+  });
+
+  testWidgets('"trăng" fits a 375-wide phone and is graded right', (t) async {
+    final speaker = FakeSpeaker();
+    final log = await _pump(t,
+        size: const Size(375, 667), speaker: speaker, word: 'trăng');
+    expect(t.takeException(), isNull);
+    final pad = t.getRect(find.byType(TracePad));
+    expect(pad.left, greaterThanOrEqualTo(0));
+    expect(pad.right, lessThanOrEqualTo(375));
+    await _write(t, _strokes(_model('trăng')));
+    expect(speaker.spoken.last, 'Đúng rồi! Bé viết tiếng trăng đẹp lắm!');
+    await t.pump(const Duration(milliseconds: 1300));
+    expect(log.done.single.correct, isTrue);
   });
 }

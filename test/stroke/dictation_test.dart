@@ -114,4 +114,20 @@ void main() {
       expect((a.y - m.y).abs(), lessThan(1e-6));
     }
   });
+
+  test('the dot of i must be a dot, not a long stroke', () {
+    final g = _load('chu-i');
+    final dot = g.strokes.last.points.first;
+    final long = Stroke([
+      for (var k = 0; k <= 10; k++) Point2(dot.x - 0.15 + 0.03 * k, dot.y),
+    ]);
+    expect(_grade(g, [g.strokes.first, long]).ok, isFalse);
+  });
+
+  test('a small tap or short dash is still a dot', () {
+    final g = _load('chu-i');
+    final dot = g.strokes.last.points.first;
+    final dash = Stroke([dot, Point2(dot.x + 0.02, dot.y + 0.01)]);
+    expect(_grade(g, [g.strokes.first, dash]).ok, isTrue);
+  });
 }

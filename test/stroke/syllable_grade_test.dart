@@ -176,11 +176,19 @@ void main() {
     expect(r.letterIndex, 1);
   });
 
-  test('one stroke is missingStrokes; one more is extraStrokes', () {
+  test('one stroke is missingStrokes; two more are extraStrokes', () {
     final m = _model('cá');
     expect(gradeSyllable(m, _letter(m, 0)).error, SyllableError.missingStrokes);
-    expect(gradeSyllable(m, [..._asModel(m), _letter(m, 0).first]).error,
+    final c = _letter(m, 0).first;
+    expect(gradeSyllable(m, [..._asModel(m), c, c]).error,
         SyllableError.extraStrokes);
+  });
+
+  test('one stray copy of a letter stroke names that letter', () {
+    final m = _model('cá');
+    final r = gradeSyllable(m, [..._asModel(m), _letter(m, 0).first]);
+    expect(r.error, SyllableError.wrongLetter);
+    expect(r.letterIndex, 0);
   });
 
   test('a mark over the neighbouring i is misplacedMark', () {
@@ -208,5 +216,31 @@ void main() {
     ];
     final r = gradeSyllable(m, drawn);
     expect(r.ok, isTrue, reason: '${r.error} at ${r.letterIndex}');
+  });
+
+  test('a forgotten hat or dot names its letter', () {
+    for (final (w, i) in [('tôm', 1), ('chim', 2), ('sơn', 1)]) {
+      final m = _model(w);
+      final drawn = [
+        for (var k = 0; k < m.letters.length; k++)
+          ...(k == i ? _letter(m, k).take(1) : _letter(m, k)),
+        if (m.mark != null) ..._mark(m),
+      ];
+      final r = gradeSyllable(m, drawn);
+      expect(r.error, SyllableError.wrongLetter, reason: w);
+      expect(r.letterIndex, i, reason: w);
+    }
+  });
+
+  test('an extra hat or mark names the letter it sits on', () {
+    for (final (asked, written, i) in [
+      ('con', 'cơn', 1),
+      ('ba', 'bá', 1),
+      ('tre', 'trẻ', 2),
+    ]) {
+      final r = gradeSyllable(_model(asked), _asModel(_model(written)));
+      expect(r.error, SyllableError.wrongLetter, reason: asked);
+      expect(r.letterIndex, i, reason: asked);
+    }
   });
 }

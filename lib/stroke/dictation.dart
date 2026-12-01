@@ -43,6 +43,9 @@ class DictationResult {
 const dictationMinScale = 0.6;
 const dictationMaxScale = 1.6;
 
+/// A dot may be a dash at most this long, as a fraction of the glyph's size.
+const dictationDotMaxLength = 0.25;
+
 ({double x0, double y0, double x1, double y1}) _box(List<Stroke> strokes) {
   var x0 = double.infinity, y0 = double.infinity;
   var x1 = double.negativeInfinity, y1 = double.negativeInfinity;
@@ -123,9 +126,21 @@ DictationResult gradeDictation(
       ]),
   ];
 
+  // A dot (of i) must be written as a dot: a tap or a short dash, at most
+  // [dictationDotMaxLength] of the glyph's size, never a long stroke that
+  // merely ends near it.
+  bool isDot(Stroke s) =>
+      s.points.length == 1 || pathLength(s.points) < config.dotLength;
   final results = [
     for (var i = 0; i < n; i++)
-      gradeStroke(aligned[i], model.strokes[i], configFor(i)),
+      isDot(model.strokes[i]) &&
+              pathLength(aligned[i].points) > dictationDotMaxLength * sm
+          ? StrokeResult(
+              ok: false,
+              error: StrokeError.offPath,
+              deviation: pathLength(aligned[i].points),
+            )
+          : gradeStroke(aligned[i], model.strokes[i], configFor(i)),
   ];
   final wrong = results.indexWhere((r) => !r.ok);
   if (wrong < 0) {

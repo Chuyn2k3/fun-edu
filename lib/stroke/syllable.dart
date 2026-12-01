@@ -308,6 +308,8 @@ SyllableResult gradeSyllable(SyllableModel model, List<Stroke> drawn) {
     }
   }
   if (best != null) return best;
+  final named = _nameOddDetail(model, drawn);
+  if (named != null) return named;
   final total = model.letters.fold<int>(0, (a, g) => a + g.strokes.length) +
       (model.mark != null ? 1 : 0);
   return SyllableResult(
@@ -316,6 +318,74 @@ SyllableResult gradeSyllable(SyllableModel model, List<Stroke> drawn) {
         ? SyllableError.missingStrokes
         : SyllableError.extraStrokes,
   );
+}
+
+/// One stroke too few or too many, caused by one letter's detail (a hat,
+/// dot, horn or breve left out, or one added — ô for o, ơ for o, a tone
+/// mark on a word without one): names that letter as wrong, so Chíp can
+/// show it. Null when no single detail explains the count.
+SyllableResult? _nameOddDetail(SyllableModel model, List<Stroke> drawn) {
+  final letters = model.letters;
+  final total = letters.fold<int>(0, (a, g) => a + g.strokes.length) +
+      (model.mark != null ? 1 : 0);
+  if (drawn.length == total - 1) {
+    for (var i = 0; i < letters.length; i++) {
+      final g = letters[i];
+      if (g.strokes.length <= bodyStrokeCount(g)) continue;
+      final without = [
+        for (var k = 0; k < letters.length; k++)
+          k == i
+              ? Glyph(
+                  id: g.id,
+                  label: g.label,
+                  speech: g.speech,
+                  ruling: g.ruling,
+                  strokes: g.strokes.sublist(0, g.strokes.length - 1),
+                )
+              : letters[k],
+      ];
+      final r = _gradeWith(model, without, drawn);
+      if (r != null && r.ok) {
+        return SyllableResult(
+          ok: false,
+          error: SyllableError.wrongLetter,
+          letterIndex: i,
+          letterStrokes: r.letterStrokes,
+          markStrokes: r.markStrokes,
+        );
+      }
+    }
+  }
+  if (drawn.length == total + 1) {
+    for (var j = 0; j < drawn.length; j++) {
+      final rest = [...drawn.sublist(0, j), ...drawn.sublist(j + 1)];
+      final r = _gradeWith(model, letters, rest);
+      if (r == null || !r.ok) continue;
+      final c = _centroid(drawn[j]).x;
+      var at = 0;
+      var best = double.infinity;
+      for (var i = 0; i < r.letterStrokes.length; i++) {
+        final b = _box(r.letterStrokes[i]);
+        final d = c < b.x0
+            ? b.x0 - c
+            : c > b.x1
+                ? c - b.x1
+                : 0.0;
+        if (d < best) {
+          best = d;
+          at = i;
+        }
+      }
+      return SyllableResult(
+        ok: false,
+        error: SyllableError.wrongLetter,
+        letterIndex: at,
+        letterStrokes: r.letterStrokes,
+        markStrokes: r.markStrokes,
+      );
+    }
+  }
+  return null;
 }
 
 /// The best grade of [drawn] read against [letters] (the model's letters,
