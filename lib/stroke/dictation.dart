@@ -76,6 +76,8 @@ DictationResult gradeDictation(
   GradeConfig config, {
   GradeConfig? barConfig,
   bool Function(Stroke model, GradeConfig config)? isBar,
+  double minScale = dictationMinScale,
+  double maxScale = dictationMaxScale,
 }) {
   GradeConfig configFor(int j) =>
       barConfig != null && isBar != null && isBar(model.strokes[j], config)
@@ -106,7 +108,7 @@ DictationResult gradeDictation(
   if (sd > 1e-6 && sm > 1e-6) {
     scale = sm / sd;
     final size = 1 / scale; // the child's size relative to the model
-    if (size < dictationMinScale || size > dictationMaxScale) {
+    if (size < minScale || size > maxScale) {
       return const DictationResult(
           ok: false, firstWrong: 0, error: DictationError.wrongSize);
     }

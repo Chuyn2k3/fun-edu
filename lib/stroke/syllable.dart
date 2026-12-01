@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'dictation.dart';
+import 'dictation_window.dart';
 import 'geometry.dart';
 import 'glyph.dart';
 
@@ -204,4 +206,236 @@ int bodyStrokeCount(Glyph letter) {
     n--;
   }
   return n;
+}
+
+// --- Grading -----------------------------------------------------------
+
+/// Why a dictated syllable was not accepted.
+enum SyllableError {
+  missingStrokes,
+  extraStrokes,
+  forgotMark,
+  wrongLetter,
+  misplacedMark,
+  wrongMark,
+}
+
+/// A tone mark may be this much smaller / bigger than the model's (children
+/// write marks big).
+const markMinScale = 0.5;
+const markMaxScale = 2.5;
+
+/// The grade of a whole syllable.
+class SyllableResult {
+  const SyllableResult({
+    required this.ok,
+    this.error,
+    this.letterIndex,
+    this.inner,
+    this.letterStrokes = const [],
+    this.markStrokes = const [],
+  });
+
+  final bool ok;
+  final SyllableError? error;
+
+  /// The wrong letter ([SyllableError.wrongLetter]).
+  final int? letterIndex;
+
+  /// The wrong letter's or mark's grade.
+  final DictationResult? inner;
+
+  /// The child's strokes of each letter (paper window coordinates), in model
+  /// order; empty when the strokes could not be split.
+  final List<List<Stroke>> letterStrokes;
+  final List<Stroke> markStrokes;
+}
+
+Point2 _centroid(Stroke s) {
+  var x = 0.0, y = 0.0;
+  for (final p in s.points) {
+    x += p.x;
+    y += p.y;
+  }
+  return Point2(x / s.points.length, y / s.points.length);
+}
+
+/// One way to read the child's strokes; null when it does not fit.
+class _Reading {
+  _Reading(this.letters, this.mark);
+
+  final List<List<Stroke>> letters;
+  final Stroke? mark;
+}
+
+/// Grades [drawn] (paper window coordinates) against [model]: tries every
+/// reading of the strokes — each letter's details (dot, bar, hat, breve,
+/// horn) right after its body or after all bodies, the tone mark last or
+/// among those late strokes, or no mark at all — and keeps the best grade.
+SyllableResult gradeSyllable(SyllableModel model, List<Stroke> drawn) {
+  final paper = model.paper;
+  final letters = model.letters;
+  final n = letters.length;
+  final counts = [for (final g in letters) g.strokes.length];
+  final bodies = [for (final g in letters) bodyStrokeCount(g)];
+  final total = counts.fold<int>(0, (a, b) => a + b);
+  final hasMark = model.mark != null;
+  final withDetails = [
+    for (var i = 0; i < n; i++)
+      if (counts[i] > bodies[i]) i,
+  ];
+
+  final readings = <_Reading>[];
+  for (var mask = 0; mask < (1 << withDetails.length); mask++) {
+    final deferred = {
+      for (var j = 0; j < withDetails.length; j++)
+        if (mask & (1 << j) != 0) withDetails[j],
+    };
+    for (final mark in hasMark ? [true, false] : [false]) {
+      if (total + (mark ? 1 : 0) != drawn.length) continue;
+      final parts = <List<Stroke>>[];
+      var at = 0;
+      for (var i = 0; i < n; i++) {
+        final take = deferred.contains(i) ? bodies[i] : counts[i];
+        parts.add(drawn.sublist(at, at + take));
+        at += take;
+      }
+      final tail = drawn.sublist(at);
+      final markChoices = mark ? List.generate(tail.length, (i) => i) : [-1];
+      for (final mi in markChoices) {
+        final rest = [
+          for (var j = 0; j < tail.length; j++)
+            if (j != mi) tail[j],
+        ];
+        final got = {for (final i in deferred) i: <Stroke>[]};
+        for (final s in rest) {
+          final c = _centroid(s).x;
+          int? best;
+          var bestD = double.infinity;
+          for (final i in deferred) {
+            final b = _box(parts[i]);
+            final d = c < b.x0
+                ? b.x0 - c
+                : c > b.x1
+                    ? c - b.x1
+                    : 0.0;
+            if (d < bestD) {
+              bestD = d;
+              best = i;
+            }
+          }
+          got[best]!.add(s);
+        }
+        if (deferred.any((i) => got[i]!.length != counts[i] - bodies[i])) {
+          continue;
+        }
+        readings.add(_Reading(
+          [
+            for (var i = 0; i < n; i++)
+              deferred.contains(i) ? [...parts[i], ...got[i]!] : parts[i],
+          ],
+          mi >= 0 ? tail[mi] : null,
+        ));
+      }
+    }
+  }
+
+  if (readings.isEmpty) {
+    return SyllableResult(
+      ok: false,
+      error: drawn.length < total + (hasMark ? 1 : 0)
+          ? SyllableError.missingStrokes
+          : SyllableError.extraStrokes,
+    );
+  }
+
+  SyllableResult? best;
+  var bestRank = -1;
+  for (final r in readings) {
+    final graded = _grade(model, paper, r);
+    final rank = _rank(graded, model);
+    if (rank > bestRank) {
+      bestRank = rank;
+      best = graded;
+    }
+  }
+  return best!;
+}
+
+int _rank(SyllableResult r, SyllableModel m) {
+  if (r.ok) return 1 << 20;
+  final prefix = r.letterIndex ?? m.letters.length;
+  return prefix * 10 +
+      switch (r.error) {
+        SyllableError.wrongMark || SyllableError.misplacedMark => 3,
+        SyllableError.forgotMark => 2,
+        _ => 0,
+      };
+}
+
+SyllableResult _grade(SyllableModel model, GlyphRuling paper, _Reading r) {
+  for (var i = 0; i < model.letters.length; i++) {
+    final g = model.letters[i];
+    final result = gradeDictation(
+      glyphInGroup(g, paper),
+      r.letters[i],
+      dictationConfig(g, paper),
+      barConfig: dictationConfig(g, paper, bar: true),
+      isBar: isShortBar,
+    );
+    if (!result.ok) {
+      return SyllableResult(
+        ok: false,
+        error: SyllableError.wrongLetter,
+        letterIndex: i,
+        inner: result,
+        letterStrokes: r.letters,
+        markStrokes: [if (r.mark != null) r.mark!],
+      );
+    }
+  }
+  final mark = model.mark;
+  final on = model.markOn;
+  if (mark == null || on == null) {
+    return SyllableResult(ok: true, letterStrokes: r.letters);
+  }
+  final drawnMark = r.mark;
+  if (drawnMark == null) {
+    return SyllableResult(
+        ok: false, error: SyllableError.forgotMark, letterStrokes: r.letters);
+  }
+  final cell = paper.cell / paper.windowSide;
+  final vowel = r.letters[on].take(bodyStrokeCount(model.letters[on]));
+  final vb = _box(vowel);
+  final c = _centroid(drawnMark);
+  final below = mark.id == 'dau-nang';
+  final placed = c.x >= vb.x0 - 0.5 * cell &&
+      c.x <= vb.x1 + 1.5 * cell &&
+      (below ? c.y > vb.y1 : c.y < vb.y0);
+  if (!placed) {
+    return SyllableResult(
+      ok: false,
+      error: SyllableError.misplacedMark,
+      letterStrokes: r.letters,
+      markStrokes: [drawnMark],
+    );
+  }
+  final shape = gradeDictation(
+    glyphInGroup(mark, paper),
+    [drawnMark],
+    dictationConfig(mark, paper),
+    minScale: markMinScale,
+    maxScale: markMaxScale,
+  );
+  if (!shape.ok) {
+    return SyllableResult(
+      ok: false,
+      error: SyllableError.wrongMark,
+      inner: shape,
+      letterStrokes: r.letters,
+      markStrokes: [drawnMark],
+    );
+  }
+  return SyllableResult(
+      ok: true, letterStrokes: r.letters, markStrokes: [drawnMark]);
 }
