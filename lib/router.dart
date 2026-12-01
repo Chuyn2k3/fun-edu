@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
 import 'features/dictation/dictation_screen.dart';
+import 'features/dictation/syllable_screen.dart';
 import 'features/collection/collection_screen.dart';
 import 'features/dev/gallery_screen.dart';
 import 'features/dev/recorder_screen.dart';
@@ -326,6 +327,13 @@ final GoRouter appRouter = GoRouter(
         child: PracticeEnglishScreen(
           int.tryParse(state.pathParameters['levelIndex']!) ?? -1,
         ),
+      ),
+    ),
+    GoRoute(
+      path: '/dictation/tieng',
+      pageBuilder: (context, state) => buildSmoothTransitionPage(
+        key: state.pageKey,
+        child: const SyllableDictationScreen(),
       ),
     ),
     GoRoute(

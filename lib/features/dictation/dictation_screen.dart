@@ -178,7 +178,20 @@ class _DictationScreenState extends ConsumerState<DictationScreen> {
     );
   }
 
-  Widget _end(String line, {required bool again}) {
+  Widget _end(String line, {required bool again}) =>
+      DictationEnd(line: line, onAgain: again ? _newRound : null);
+}
+
+/// The end of a dictation round: Chíp's line, "Chơi tiếp" (when [onAgain] is
+/// set) and "Về bản đồ".
+class DictationEnd extends StatelessWidget {
+  const DictationEnd({required this.line, this.onAgain, super.key});
+
+  final String line;
+  final VoidCallback? onAgain;
+
+  @override
+  Widget build(BuildContext context) {
     final tablet = context.isTablet;
     final button = tablet ? TabletSizes.kidTarget : 64.0;
     return Scaffold(
@@ -198,10 +211,10 @@ class _DictationScreenState extends ConsumerState<DictationScreen> {
                   const SizedBox(height: 16),
                   _EndLine(line),
                   const SizedBox(height: 24),
-                  if (again) ...[
+                  if (onAgain != null) ...[
                     DictationButton(
                       label: 'Chơi tiếp',
-                      onTap: _newRound,
+                      onTap: onAgain,
                       height: button,
                       primary: true,
                     ),

@@ -48,11 +48,11 @@ class _WritingMapScreenState extends ConsumerState<WritingMapScreen> {
     }
   }
 
-  Future<void> _openDictation() async {
+  Future<void> _openDictation(String route) async {
     if (_navigating) return;
     _navigating = true;
     try {
-      await context.push('/dictation');
+      await context.push(route);
     } finally {
       _navigating = false;
     }
@@ -63,6 +63,8 @@ class _WritingMapScreenState extends ConsumerState<WritingMapScreen> {
     final stats = ref.watch(writingStatsProvider).valueOrNull ?? const {};
     final canDictate =
         eligibleDictationIds(stats).length >= dictationMinEligible;
+    final canDictateSyllables =
+        eligibleSyllables(stats).length >= dictationMinEligible;
     final available =
         ref.watch(glyphListProvider).valueOrNull ?? const <Glyph>[];
     final byId = {for (final g in available) g.id: g};
@@ -127,13 +129,33 @@ class _WritingMapScreenState extends ConsumerState<WritingMapScreen> {
                     child: CustomScrollView(
                       slivers: [
                         const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                        if (canDictate)
+                        if (canDictate || canDictateSyllables)
                           SliverPadding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                             sliver: SliverToBoxAdapter(
-                              child: _DictationEntry(
-                                tablet: tablet,
-                                onTap: _openDictation,
+                              child: Row(
+                                children: [
+                                  if (canDictate)
+                                    Expanded(
+                                      child: _DictationEntry(
+                                        label: 'Nghe – viết chữ',
+                                        tablet: tablet,
+                                        onTap: () =>
+                                            _openDictation('/dictation'),
+                                      ),
+                                    ),
+                                  if (canDictate && canDictateSyllables)
+                                    SizedBox(width: tablet ? 16 : 12),
+                                  if (canDictateSyllables)
+                                    Expanded(
+                                      child: _DictationEntry(
+                                        label: 'Nghe – viết tiếng',
+                                        tablet: tablet,
+                                        onTap: () =>
+                                            _openDictation('/dictation/tieng'),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
@@ -276,10 +298,16 @@ class _GlyphTile extends StatelessWidget {
   }
 }
 
-/// "Nghe – viết": write traced glyphs from Chíp's voice, without a model.
+/// "Nghe – viết chữ / tiếng": write traced glyphs or syllables from Chíp's
+/// voice, without a model.
 class _DictationEntry extends StatelessWidget {
-  const _DictationEntry({required this.tablet, required this.onTap});
+  const _DictationEntry({
+    required this.label,
+    required this.tablet,
+    required this.onTap,
+  });
 
+  final String label;
   final bool tablet;
   final VoidCallback onTap;
 
@@ -289,7 +317,7 @@ class _DictationEntry extends StatelessWidget {
       onTap: onTap,
       builder: (pressed) => Container(
         height: tablet ? TabletSizes.kidTarget : 64,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: raisedDecoration(
           accent: Subject.viet.color,
           tint: Subject.viet.tint,
@@ -299,20 +327,22 @@ class _DictationEntry extends StatelessWidget {
         child: Row(
           children: [
             Icon(Icons.hearing_rounded,
-                size: tablet ? 36 : 30, color: Subject.viet.color),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Nghe – viết',
-                style: TextStyle(
-                  fontSize: tablet ? 24 : 20,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.text,
+                size: tablet ? 36 : 28, color: Subject.viet.color),
+            const SizedBox(width: 8),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: tablet ? 24 : 20,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.text,
+                  ),
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                size: 32, color: AppColors.text),
           ],
         ),
       ),

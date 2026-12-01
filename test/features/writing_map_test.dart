@@ -61,6 +61,10 @@ Future<AppDatabase> _pump(
         builder: (_, __) => const Scaffold(body: Text('dictation stub')),
       ),
       GoRoute(
+        path: '/dictation/tieng',
+        builder: (_, __) => const Scaffold(body: Text('syllable stub')),
+      ),
+      GoRoute(
         path: '/practice/:glyphId',
         builder: (_, s) => PracticeScreen(s.pathParameters['glyphId']!),
       ),
@@ -116,24 +120,46 @@ int _firstRowCount(WidgetTester t) {
 }
 
 void main() {
-  testWidgets('"Nghe – viết" shows from 3 traced digits or letters', (t) async {
+  testWidgets('"Nghe – viết chữ" shows from 3 traced digits or letters',
+      (t) async {
     _setSize(t, 375, 667);
     await _pump(t, traced: ['so-1', 'chu-a', 'net-xien']);
-    expect(find.text('Nghe – viết'), findsNothing);
+    expect(find.text('Nghe – viết chữ'), findsNothing);
+    expect(find.text('Nghe – viết tiếng'), findsNothing);
+  });
+
+  testWidgets('"Nghe – viết tiếng" shows from 3 writable syllables', (t) async {
+    _setSize(t, 375, 667);
+    await _pump(t, traced: ['chu-b', 'chu-c', 'chu-l', 'chu-a', 'dau-sac']);
+    expect(find.text('Nghe – viết chữ'), findsOneWidget);
+    expect(find.text('Nghe – viết tiếng'), findsOneWidget);
+    expect(
+      t
+          .getSize(find.ancestor(
+              of: find.text('Nghe – viết tiếng'),
+              matching: find.byType(Pressable)))
+          .height,
+      greaterThanOrEqualTo(64),
+    );
+    await t.tap(find.text('Nghe – viết tiếng'));
+    await t.pumpAndSettle();
+    expect(find.text('syllable stub'), findsOneWidget);
   });
 
   testWidgets('"Nghe – viết" opens the dictation round', (t) async {
     _setSize(t, 375, 667);
     await _pump(t, traced: ['so-1', 'chu-a', 'hoa-a']);
-    expect(find.text('Nghe – viết'), findsOneWidget);
+    expect(find.text('Nghe – viết chữ'), findsOneWidget);
+    expect(find.text('Nghe – viết tiếng'), findsNothing);
     expect(
       t
           .getSize(find.ancestor(
-              of: find.text('Nghe – viết'), matching: find.byType(Pressable)))
+              of: find.text('Nghe – viết chữ'),
+              matching: find.byType(Pressable)))
           .height,
       greaterThanOrEqualTo(64),
     );
-    await t.tap(find.text('Nghe – viết'));
+    await t.tap(find.text('Nghe – viết chữ'));
     await t.pumpAndSettle();
     expect(find.text('dictation stub'), findsOneWidget);
   });
