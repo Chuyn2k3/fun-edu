@@ -55,6 +55,10 @@ abstract final class GameColors {
   static const star = Color(0xFFFFFFFF);
   static const starWarm = Color(0xFFFFF6C7);
 
+  // "Nạp nhiên liệu": the record line, the moon and Mars on the launch sky.
+  static const fuelGold = Color(0xFFFFE08A);
+  static const marsRed = Color(0xFFD9583B);
+
   // Free-flight deep space backdrop, nebulae and warp streaks.
   static const spaceTop = Color(0xFF130D36);
   static const nebulaViolet = Color(0xFF6C4CE0);

@@ -434,12 +434,16 @@ class _FuelHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(fuelHubProvider).valueOrNull;
+    // Still loading: no "locked" line and no tap, so an unlocked kid never
+    // hears it.
+    final loading = info == null;
     final open = info?.open ?? false;
     final tablet = context.isTablet;
     final best = info?.best ?? FuelMilestone.none;
     return Pressable(
       key: const ValueKey('hub-fuel'),
       onTap: () {
+        if (loading) return;
         if (open) {
           context.push('/game/fuel');
         } else {
@@ -460,18 +464,19 @@ class _FuelHero extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: tablet ? 30 : 24,
                   fontWeight: FontWeight.w900,
-                  color: Colors.white,
+                  color: GameColors.star,
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                open ? 'Viết đúng để tên lửa bay cao!' : _locked,
-                style: TextStyle(
-                  fontSize: tablet ? 19 : 15,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
+              if (!loading)
+                Text(
+                  open ? 'Viết đúng để tên lửa bay cao!' : _locked,
+                  style: TextStyle(
+                    fontSize: tablet ? 19 : 15,
+                    fontWeight: FontWeight.w800,
+                    color: GameColors.star,
+                  ),
                 ),
-              ),
               if (open) ...[
                 const SizedBox(height: 2),
                 Text(
@@ -481,7 +486,7 @@ class _FuelHero extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: tablet ? 17 : 14,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFFFFE08A),
+                    color: GameColors.fuelGold,
                   ),
                 ),
               ],
@@ -489,27 +494,27 @@ class _FuelHero extends ConsumerWidget {
           );
           // Locked: only the rocket is dimmed; the words keep full contrast.
           return Row(
-              children: [
-                SizedBox(
-                  width: c.maxHeight * 0.85,
-                  height: c.maxHeight * 0.85,
-                  child: Opacity(
-                    opacity: open ? 1 : 0.5,
-                    child: Image.asset(
-                      info?.rocket ?? AppImages.rocketOrange,
-                      fit: BoxFit.contain,
-                    ),
+            children: [
+              SizedBox(
+                width: c.maxHeight * 0.85,
+                height: c.maxHeight * 0.85,
+                child: Opacity(
+                  opacity: open ? 1 : 0.5,
+                  child: Image.asset(
+                    info?.rocket ?? AppImages.rocketOrange,
+                    fit: BoxFit.contain,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: text,
-                  ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: text,
                 ),
-              ],
+              ),
+            ],
           );
         }),
       ),

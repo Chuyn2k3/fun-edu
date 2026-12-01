@@ -72,10 +72,13 @@ class _FuelScreenState extends ConsumerState<FuelScreen> {
                 if (dictationGroupOf(g.id) == group) g,
             ]),
         };
-        _eligible = [
+        final eligible = [
           for (final id in eligibleDictationIds(stats))
             if (byId.containsKey(id)) id,
         ];
+        // Same gate as the hub card, also when the route is opened directly.
+        _eligible =
+            eligible.length >= dictationMinEligible ? eligible : const [];
         _loaded = true;
       });
       _newRound();
@@ -112,12 +115,15 @@ class _FuelScreenState extends ConsumerState<FuelScreen> {
     _recording = true;
     var rocket = RocketSprite.forItem('rocket_orange').asset;
     var newRecord = false;
+    // Kept before the awaits: the child may leave while the round is saved,
+    // and Góc Chơi must still refresh its stars and record.
+    final revision = ref.read(gameDataRevisionProvider.notifier);
     try {
       final repo = await ref.read(gameRepositoryProvider.future);
       rocket = RocketSprite.forItem((await repo.selected()).rocket).asset;
       await repo.addCosmicStars(_firstTries);
       newRecord = await repo.recordFuelReach(fuelMilestoneFor(_fuel));
-      if (mounted) ref.read(gameDataRevisionProvider.notifier).state++;
+      revision.state++;
     } catch (e, st) {
       debugPrint('fuel record failed: $e\n$st');
       if (mounted) {
@@ -144,7 +150,11 @@ class _FuelScreenState extends ConsumerState<FuelScreen> {
         rocketAsset: launch.rocket,
         fuel: _fuel,
         newRecord: launch.newRecord,
-        onAgain: _newRound,
+        // Once only: a second tap in the same frame would start another
+        // round and lose the missed glyphs' priority.
+        onAgain: () {
+          if (_launch != null) _newRound();
+        },
         onBack: () => Navigator.of(context).maybePop(),
       );
     }

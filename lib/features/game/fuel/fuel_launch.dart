@@ -206,14 +206,14 @@ class _Milestone extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget icon = switch (m) {
       FuelMilestone.clouds =>
-        const Icon(Icons.cloud_rounded, color: Colors.white, size: 34),
-      FuelMilestone.moon =>
-        const Icon(Icons.nightlight_round, color: Color(0xFFFFE08A), size: 32),
+        const Icon(Icons.cloud_rounded, color: GameColors.star, size: 34),
+      FuelMilestone.moon => const Icon(Icons.nightlight_round,
+          color: GameColors.fuelGold, size: 32),
       FuelMilestone.mars => Container(
           width: 30,
           height: 30,
           decoration: const BoxDecoration(
-              color: Color(0xFFD9583B), shape: BoxShape.circle),
+              color: GameColors.marsRed, shape: BoxShape.circle),
         ),
       _ => Image.asset(AppImages.planet, width: 40, height: 40),
     };
@@ -227,7 +227,7 @@ class _Milestone extends StatelessWidget {
           Text(
             fuelMilestoneName(m),
             style: const TextStyle(
-              color: Colors.white,
+              color: GameColors.star,
               fontSize: 16,
               fontWeight: FontWeight.w900,
             ),

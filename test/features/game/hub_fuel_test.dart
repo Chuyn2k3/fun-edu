@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:funedu/data/app_database.dart';
@@ -56,8 +58,7 @@ void main() {
   testWidgets('shows the record', (t) async {
     await bootGame(t, seed: (db, kid) async {
       await _traced(db, kid);
-      await GameRepository(db, kidId: kid)
-          .recordFuelReach(FuelMilestone.moon);
+      await GameRepository(db, kidId: kid).recordFuelReach(FuelMilestone.moon);
     });
     await _openHub(t);
     await t.ensureVisible(find.byKey(_card));
@@ -70,7 +71,8 @@ void main() {
       Size(820, 1180),
       Size(1366, 1024),
     ]) {
-      testWidgets('lays out at $size with the explore switch ${on ? 'on' : 'off'}',
+      testWidgets(
+          'lays out at $size with the explore switch ${on ? 'on' : 'off'}',
           (t) async {
         await bootGame(t,
             size: size,
@@ -83,7 +85,8 @@ void main() {
   }
 
   for (final size in const [Size(1280, 870), Size(1366, 1024)]) {
-    testWidgets('tablet landscape at $size keeps the race card tall', (t) async {
+    testWidgets('tablet landscape at $size keeps the race card tall',
+        (t) async {
       await bootGame(t,
           size: size,
           extra: [exploreIslandEnabledProvider.overrideWithValue(true)]);
@@ -102,5 +105,21 @@ void main() {
       matching: find.byWidgetPredicate((w) => w is Opacity && w.opacity < 1),
     );
     expect(faded, findsNothing);
+  });
+
+  testWidgets('while the card loads it neither says locked nor speaks',
+      (t) async {
+    final never = Completer<({bool open, FuelMilestone best, String rocket})>();
+    final h = await bootGame(t, extra: [
+      fuelHubProvider.overrideWith((ref) => never.future),
+    ]);
+    await _openHub(t);
+    await t.ensureVisible(find.byKey(_card));
+    expect(find.text('Bé tô thêm chữ để mở nhé!'), findsNothing);
+    h.speaker.spoken.clear();
+    await t.tap(find.byKey(_card));
+    await pumpReal(t, times: 2);
+    expect(h.speaker.spoken, isNot(contains('Bé tô thêm chữ để mở nhé!')));
+    expect(_path(), '/game');
   });
 }

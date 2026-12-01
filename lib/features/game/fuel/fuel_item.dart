@@ -323,7 +323,9 @@ class FuelTank extends StatelessWidget {
         width: width,
         child: TweenAnimationBuilder<double>(
           tween: Tween(end: level),
-          duration: const Duration(milliseconds: 500),
+          duration: MediaQuery.maybeOf(context)?.disableAnimations ?? false
+              ? Duration.zero
+              : const Duration(milliseconds: 500),
           curve: Curves.easeOutBack,
           builder: (context, v, _) =>
               CustomPaint(painter: _TankPainter(v.clamp(0.0, 1.0))),
