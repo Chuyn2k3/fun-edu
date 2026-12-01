@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import '../../learning/writing_ladder.dart';
 import '../../progress/progress_repository.dart';
 import '../../stroke/dictation_window.dart';
+import '../../stroke/syllable.dart';
+import '../../vietnamese/vietnamese_generator.dart';
 
 /// Glyphs in one dictation round.
 const dictationRoundSize = 5;
@@ -39,3 +41,19 @@ List<String> pickDictationRound(
   ]..shuffle(rng);
   return [...first, ...rest].take(dictationRoundSize).toList();
 }
+
+/// Syllables of [syllables] whose letters and tone mark the child has all
+/// traced at least once, in list order.
+List<String> eligibleSyllables(
+  Map<String, GlyphStat> stats, {
+  List<(String, String)>? syllables,
+}) {
+  bool traced(String id) => (stats[id]?.completions ?? 0) >= 1;
+  return [
+    for (final (word, _) in syllables ?? dictationSyllables)
+      if (_allTraced(parseSyllable(word), traced)) word,
+  ];
+}
+
+bool _allTraced(ParsedSyllable p, bool Function(String) traced) =>
+    p.letterIds.every(traced) && (p.markId == null || traced(p.markId!));

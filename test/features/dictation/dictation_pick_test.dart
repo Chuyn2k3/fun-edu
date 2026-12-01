@@ -67,4 +67,18 @@ void main() {
     expect(round.toSet(), {'so-1', 'chu-a', 'hoa-a'});
     expect(dictationMinEligible, 3);
   });
+
+  test('a syllable is eligible when every letter and its mark were traced', () {
+    final stats = {
+      for (final id in ['chu-c', 'chu-a', 'dau-sac', 'chu-b', 'chu-g'])
+        id: _done,
+    };
+    final words = eligibleSyllables(stats, syllables: const [
+      ('cá', 'x'), // c, a, sắc: yes
+      ('ba', 'x'), // b, a: yes
+      ('gà', 'x'), // huyền not traced: no
+      ('cô', 'x'), // ô not traced: no
+    ]);
+    expect(words, ['cá', 'ba']);
+  });
 }
