@@ -154,6 +154,18 @@ VietnameseQuestion _toneQuestion(_ToneEntry e, Random r) {
 
 // --- Level 4, 5, 6, 7: Syllable / Digraph / Rhyme Building ------------------
 
+/// Every syllable of the building levels as (word, spelling), for
+/// "Nghe – viết tiếng".
+final List<(String, String)> dictationSyllables = List.unmodifiable([
+  for (final e in [
+    ..._syllableBuilds,
+    ..._digraphs,
+    ..._openRhymes,
+    ..._closedRhymes,
+  ])
+    (e.result, e.spellingSpeech),
+]);
+
 class _BuildEntry {
   const _BuildEntry(
     this.left,
