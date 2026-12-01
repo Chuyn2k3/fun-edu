@@ -396,7 +396,8 @@ class _DictationItemState extends ConsumerState<DictationItem>
                         child: AnimatedBuilder(
                           animation: _flash,
                           builder: (_, __) => CustomPaint(
-                            painter: _FlashPainter(_flashStroke!, _flash.value),
+                            painter: DictationFlashPainter(
+                                [_flashStroke!], _flash.value),
                           ),
                         ),
                       ),
@@ -479,43 +480,47 @@ class DictationButton extends StatelessWidget {
   }
 }
 
-/// Pulses one model stroke in orange, three times over the animation.
-class _FlashPainter extends CustomPainter {
-  _FlashPainter(this.stroke, this.t);
+/// Pulses model [strokes] in orange, three times over the animation.
+class DictationFlashPainter extends CustomPainter {
+  DictationFlashPainter(this.strokes, this.t);
 
-  final Stroke stroke;
+  final List<Stroke> strokes;
   final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (t <= 0 || t >= 1 || stroke.points.isEmpty) return;
+    if (t <= 0 || t >= 1) return;
     final side = size.shortestSide;
     final pulse = math.sin(t * _flashCount * math.pi).abs();
     final color = AppColors.accent.withOpacity(pulse);
-    if (stroke.points.length == 1) {
-      final p = stroke.points.single;
-      canvas.drawCircle(
-          Offset(p.x * side, p.y * side), side * 0.035, Paint()..color = color);
-      return;
+    for (final stroke in strokes) {
+      if (stroke.points.isEmpty) continue;
+      if (stroke.points.length == 1) {
+        final p = stroke.points.single;
+        canvas.drawCircle(Offset(p.x * side, p.y * side), side * 0.035,
+            Paint()..color = color);
+        continue;
+      }
+      final path = Path();
+      for (var i = 0; i < stroke.points.length; i++) {
+        final p = stroke.points[i];
+        i == 0
+            ? path.moveTo(p.x * side, p.y * side)
+            : path.lineTo(p.x * side, p.y * side);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = side * 0.05,
+      );
     }
-    final path = Path();
-    for (var i = 0; i < stroke.points.length; i++) {
-      final p = stroke.points[i];
-      i == 0
-          ? path.moveTo(p.x * side, p.y * side)
-          : path.lineTo(p.x * side, p.y * side);
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = side * 0.05,
-    );
   }
 
   @override
-  bool shouldRepaint(_FlashPainter old) => old.t != t || old.stroke != stroke;
+  bool shouldRepaint(DictationFlashPainter oldDelegate) =>
+      oldDelegate.t != t || oldDelegate.strokes != strokes;
 }
