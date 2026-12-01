@@ -1,6 +1,6 @@
 # Nghe – viết (dictation) — thiết kế
 
-Ngày: 2026-12-01 · Nhánh `chipchip` · Trạng thái: chờ chủ dự án duyệt
+Ngày: 2026-12-01 · Nhánh `chipchip` · Trạng thái: chờ chủ dự án duyệt bản cuối
 
 ## 1. Ý định
 
@@ -147,13 +147,18 @@ bản đồ". **Không cộng sao** — giống luyện tập trên bản đồ 
 ## 7. Dữ liệu
 
 - **Không bảng mới, không đổi schema.**
-- Mỗi lần bấm "Xong", ghi các nét vào `stroke_attempts` qua `db.logAttempt` với
-  `glyphId` của chữ, `strokeIndex` i, `ok`/`error`/`deviation` theo kết quả từng
-  nét, `drawn` = **nét đã căn** (để "Vở của bé" vẽ đúng chỗ). Như vậy một lần viết
-  đúng là một "run" hoàn chỉnh mà `bestWritings` đã hiểu, và trang vở có thể lấy
-  lần Nghe – viết đẹp nhất. Builder kiểm `bestWritings` với chuỗi log của một lần
-  sai (các dòng ok=false xen ok=true) không tạo trang hỏng; nếu cần, chỉ log nét
-  khi cả chữ đúng, còn lần sai log một dòng `ok=false` cho nét sai đầu tiên.
+- **Vở của bé nhận chữ Nghe – viết (chủ dự án chọn A).** Chữ bé tự viết đúng sẽ
+  thường thay trang vở đang có (0 nét sai, trang mới hơn thắng); trang vở vẫn đồng
+  bộ lên máy chủ qua `notebook_pages` như hiện nay.
+- Ghi log: chỉ khi **cả chữ đúng**, ghi các nét vào `stroke_attempts` qua
+  `db.logAttempt` (`strokeIndex` 0..n-1, `ok = true`, `drawn` = **nét đã căn** vào
+  khung của glyph mẫu `glyph.inWindow()` — cùng toạ độ với các lần tô, để trang vở
+  vẽ đúng chỗ). Lần bấm "Xong" bị sai: ghi **một** dòng `ok = false` cho nét sai
+  đầu tiên (đủ cho `bestWritings` đếm lỗi, không tạo run dở).
+- Sau khi ghi một chữ đúng, gọi `refreshNotebookPage(db, kidId, glyphId)` trực tiếp
+  (hiện nó chỉ được gọi từ `recordGlyphCompleted`) rồi invalidate provider của vở.
+- Chuyển nét từ khung nhóm (§6) sang khung glyph: phép dời + co giãn giữa hai khung
+  (cùng một ánh xạ dùng khi đặt mẫu vào khung nhóm, theo chiều ngược lại).
 - **Không** gọi `recordGlyphCompleted` (Nghe – viết không làm đổi sao/mức "đã
   thuộc" trên bản đồ Viết).
 - Không thêm gì vào đồng bộ máy chủ (trang vở đã đồng bộ như cũ qua
