@@ -25,6 +25,17 @@ final _on = [exploreIslandEnabledProvider.overrideWithValue(true)];
 
 String _path() => appRouter.routerDelegate.currentConfiguration.uri.path;
 
+/// The hub's vertical list: the new "Nạp nhiên liệu" card pushes lower
+/// entries below the fold, so scroll to them before tapping.
+Future<void> _reveal(WidgetTester t, Finder f) async {
+  final list = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down);
+  await t.scrollUntilVisible(f, 120, scrollable: list.first);
+  // Clear the floating nav bar at the bottom of phones.
+  await t.drag(list.first, const Offset(0, -160));
+  await t.pump();
+}
+
 void main() {
   testWidgets('switch off: no travel game and no postcard book', (t) async {
     await bootGame(t);
@@ -49,7 +60,7 @@ void main() {
   testWidgets('switch on: the postcard book opens from the hub', (t) async {
     await bootGame(t, extra: _on, seed: (db, kid) => _seed(db, kid, step: 9, shown: 9));
     await _openHub(t);
-    await t.ensureVisible(find.byKey(const ValueKey('hub-postcards')));
+    await _reveal(t, find.byKey(const ValueKey('hub-postcards')));
     await pumpReal(t);
     expect(find.byKey(const ValueKey('hub-postcards-new')), findsNothing);
     await t.tap(find.byKey(const ValueKey('hub-postcards')));
@@ -60,7 +71,7 @@ void main() {
   testWidgets('postcards from another device light up the book', (t) async {
     await bootGame(t, extra: _on, seed: (db, kid) => _seed(db, kid, step: 9, shown: 4));
     await _openHub(t);
-    await t.ensureVisible(find.byKey(const ValueKey('hub-postcards')));
+    await _reveal(t, find.byKey(const ValueKey('hub-postcards')));
     await pumpReal(t);
     expect(find.byKey(const ValueKey('hub-postcards-new')), findsOneWidget);
   });

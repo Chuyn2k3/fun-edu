@@ -111,6 +111,17 @@ List<Override> _overrides({
       roomControllerProvider.overrideWith(() => room),
     ];
 
+/// The hub's vertical list: the new "Nạp nhiên liệu" card pushes lower
+/// entries below the fold, so scroll to them before tapping.
+Future<void> _reveal(WidgetTester t, Finder f) async {
+  final list = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down);
+  await t.scrollUntilVisible(f, 120, scrollable: list.first);
+  // Clear the floating nav bar at the bottom of phones.
+  await t.drag(list.first, const Offset(0, -160));
+  await t.pump();
+}
+
 void main() {
   testWidgets('row hidden for guests, disabled online or no friends', (t) async {
     for (final (enabled, signedIn, friends) in [
@@ -175,6 +186,7 @@ void main() {
     expect(t.getSize(find.byKey(const ValueKey('friend-kid-f1'))).height,
         greaterThanOrEqualTo(64));
 
+    await _reveal(t, find.byKey(const ValueKey('friend-kid-f1')));
     await t.tap(find.byKey(const ValueKey('friend-kid-f1')));
     await pumpReal(t, times: 6);
 
@@ -196,6 +208,7 @@ void main() {
         ));
     appRouter.go('/game');
     await pumpReal(t, times: 4);
+    await _reveal(t, find.byKey(const ValueKey('friend-kid-f1')));
     await t.tap(find.byKey(const ValueKey('friend-kid-f1')));
     await pumpReal(t, times: 6);
     expect(room.creates, 0);
@@ -234,6 +247,7 @@ void main() {
         ));
     appRouter.go('/game');
     await pumpReal(t, times: 4);
+    await _reveal(t, find.byKey(const ValueKey('friend-kid-f1')));
     await t.tap(find.byKey(const ValueKey('friend-kid-f1')));
     await pumpReal(t, times: 4);
     expect(room.creates, 0);
@@ -251,6 +265,7 @@ void main() {
         ));
     appRouter.go('/game');
     await pumpReal(t, times: 4);
+    await _reveal(t, find.byKey(const ValueKey('friend-kid-f1')));
     await t.tap(find.byKey(const ValueKey('friend-kid-f1')));
     await pumpReal(t, times: 6);
     expect(lobby.invites, isEmpty);
@@ -281,6 +296,11 @@ void main() {
         await pumpReal(t, times: 4);
         expect(t.takeException(), isNull);
         final tile = find.byKey(const ValueKey('friend-kid-f0'));
+        await t.scrollUntilVisible(tile, 120,
+            scrollable: find
+                .byWidgetPredicate((w) =>
+                    w is Scrollable && w.axisDirection == AxisDirection.down)
+                .first);
         expect(tile, findsOneWidget);
         expect(t.getSize(tile).height,
             greaterThanOrEqualTo(entry.value ? 80 : 64));

@@ -8,12 +8,14 @@ import '../../game/data/badges.dart';
 import '../../game/data/game_repository.dart';
 import '../../explore/explore_flags.dart';
 import '../../game/engine/race_question.dart';
+import '../../game/fuel/fuel_rules.dart';
 import '../../game/travel/trip.dart';
 import '../../game/travel/trip_progress.dart';
 import '../../game/scene/rocket_sprite.dart';
 import '../../online/net/network_status.dart';
 import '../../online/online_config.dart';
 import '../../parent/parent_gate_route.dart';
+import '../../progress/progress_repository.dart';
 import '../../ui/assets.dart';
 import '../../ui/feedback/feedback.dart';
 import '../../ui/layout/form_factor.dart';
@@ -22,6 +24,8 @@ import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/floating_nav_bar.dart';
 import '../../ui/widgets/nav_rail.dart';
 import '../../ui/widgets/pressable.dart';
+import '../../voice/speaker.dart';
+import '../dictation/dictation_pick.dart';
 import '../home/kid_nav.dart';
 import 'achievements_card.dart';
 import 'friends_row.dart';
@@ -366,26 +370,130 @@ class _GameShelf extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final h = heroHeight;
-    final race = h == null ? const _RaceHero() : SizedBox(height: h, child: const _RaceHero());
-    if (!ref.watch(exploreIslandEnabledProvider)) return race;
-    final travelHeight = context.isTablet ? 180.0 : 150.0;
-    if (h == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Expanded(child: _RaceHero()),
-          const SizedBox(height: 18),
-          SizedBox(height: travelHeight, child: const _TravelHero()),
-        ],
-      );
-    }
+    final travel = ref.watch(exploreIslandEnabledProvider);
+    final small = context.isTablet ? 180.0 : 150.0;
+    final race = h == null
+        ? const Expanded(child: _RaceHero())
+        : SizedBox(height: h, child: const _RaceHero());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: h == null ? MainAxisSize.max : MainAxisSize.min,
       children: [
         race,
-        const SizedBox(height: 14),
-        SizedBox(height: travelHeight, child: const _TravelHero()),
+        SizedBox(height: h == null ? 18 : 14),
+        SizedBox(height: small, child: const _FuelHero()),
+        if (travel) ...[
+          SizedBox(height: h == null ? 18 : 14),
+          SizedBox(height: small, child: const _TravelHero()),
+        ],
       ],
+    );
+  }
+}
+
+/// What the "Nạp nhiên liệu" card shows: whether it is open (3 glyphs
+/// traced, as for Nghe – viết), the record and the kid's rocket.
+final fuelHubProvider = FutureProvider.autoDispose<
+    ({bool open, FuelMilestone best, String rocket})>((ref) async {
+  ref.watch(gameDataRevisionProvider);
+  final progress = await ref.watch(progressRepositoryProvider.future);
+  final game = await ref.watch(gameRepositoryProvider.future);
+  final stats = await progress.glyphStats();
+  return (
+    open: eligibleDictationIds(stats).length >= dictationMinEligible,
+    best: await game.fuelBest(),
+    rocket: RocketSprite.forItem((await game.selected()).rocket).asset,
+  );
+});
+
+/// "Nạp nhiên liệu" on the shelf: the kid's rocket, the record; locked (Chíp
+/// says why) until enough glyphs are traced.
+class _FuelHero extends ConsumerWidget {
+  const _FuelHero();
+
+  static const _locked = 'Bé tô thêm chữ để mở nhé!';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final info = ref.watch(fuelHubProvider).valueOrNull;
+    final open = info?.open ?? false;
+    final tablet = context.isTablet;
+    final best = info?.best ?? FuelMilestone.none;
+    return Pressable(
+      key: const ValueKey('hub-fuel'),
+      onTap: () {
+        if (open) {
+          context.push('/game/fuel');
+        } else {
+          ref.read(speakerProvider).speak(_locked);
+        }
+      },
+      semanticsLabel: 'Nạp nhiên liệu',
+      builder: (pressed) => Container(
+        padding: EdgeInsets.all(tablet ? 18 : 14),
+        decoration: spaceCardDecoration(),
+        child: LayoutBuilder(builder: (context, c) {
+          final text = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Nạp nhiên liệu',
+                style: TextStyle(
+                  fontSize: tablet ? 30 : 24,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                open ? 'Viết đúng để tên lửa bay cao!' : _locked,
+                style: TextStyle(
+                  fontSize: tablet ? 19 : 15,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+              if (open) ...[
+                const SizedBox(height: 2),
+                Text(
+                  best == FuelMilestone.none
+                      ? 'Kỷ lục: chưa có'
+                      : 'Kỷ lục: ${fuelMilestoneName(best)}',
+                  style: TextStyle(
+                    fontSize: tablet ? 17 : 14,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFFFE08A),
+                  ),
+                ),
+              ],
+            ],
+          );
+          return Opacity(
+            opacity: open ? 1 : 0.7,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: c.maxHeight * 0.85,
+                  height: c.maxHeight * 0.85,
+                  child: Image.asset(
+                    info?.rocket ?? AppImages.rocketOrange,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: text,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ),
     );
   }
 }
