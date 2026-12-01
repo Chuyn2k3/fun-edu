@@ -228,7 +228,8 @@ class _DictationItemState extends ConsumerState<DictationItem>
         AppImages.chipEncourage)) {
       return;
     }
-    if (_tracing != null || _over) return;
+    // The child may have started again while Chíp spoke: no flash over it.
+    if (_tracing != null || _over || !_faded) return;
     setState(() => _flashStroke = _model.strokes[index]);
     _flash.forward(from: 0);
   }
@@ -390,6 +391,7 @@ class _DictationItemState extends ConsumerState<DictationItem>
                   Positioned.fill(child: RuledPaper(ruling: _model.ruling)),
                   if (_flashStroke != null)
                     Positioned.fill(
+                      key: const ValueKey('dictation-flash'),
                       child: IgnorePointer(
                         child: AnimatedBuilder(
                           animation: _flash,

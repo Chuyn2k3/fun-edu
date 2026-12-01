@@ -153,4 +153,26 @@ void main() {
     await t.pumpAndSettle();
     expect(current(), missed);
   });
+
+  testWidgets('every wrong "Xong" counts as one mistake on the notebook page',
+      (t) async {
+    final db = await _pump(t);
+    final before = (await _attempts(t, db)).length;
+    final id = (t.state(find.byType(DictationScreen)) as dynamic).currentGlyphId
+        as String;
+    // Second stroke wrong (index 1), then written right.
+    await _trace(t, _line(0.3));
+    await _trace(t, Stroke(_line(0.7).points.reversed.toList()));
+    await t.tap(find.text('Xong'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 2));
+    await _write(t);
+    final added = (await _attempts(t, db)).skip(before).toList();
+    expect(added.first.ok, isFalse);
+    expect(added.first.strokeIndex, 0);
+    final page = (await t.runAsync(() => (db.select(db.notebookPages)
+          ..where((p) => p.glyphId.equals(id)))
+        .getSingle()))!;
+    expect(page.mistakes, 1);
+  });
 }

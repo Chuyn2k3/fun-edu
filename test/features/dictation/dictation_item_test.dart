@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +24,26 @@ final _glyph = Glyph(
   speech: 'hai nét',
   strokes: [_line(0.3), _line(0.7)],
 );
+
+/// Holds every line until [finish] is called.
+class _HeldSpeaker extends FakeSpeaker {
+  final _pending = <Completer<void>>[];
+
+  @override
+  Future<void> speak(String text) {
+    spoken.add(text);
+    final c = Completer<void>();
+    _pending.add(c);
+    return c.future;
+  }
+
+  void finish() {
+    for (final c in _pending) {
+      if (!c.isCompleted) c.complete();
+    }
+    _pending.clear();
+  }
+}
 
 class _Log {
   final wrong = <DictationResult>[];
@@ -208,5 +230,46 @@ void main() {
     await t.pumpAndSettle();
     await t.pump(const Duration(seconds: 10));
     expect(log.done, isEmpty);
+  });
+
+  testWidgets('no model flash over strokes the child already rewrote',
+      (t) async {
+    final speaker = _HeldSpeaker();
+    await _pump(t, speaker: speaker);
+    speaker.finish();
+    await _trace(t, _line(0.7));
+    await _trace(t, _line(0.3));
+    await _done(t);
+    // The child starts again while Chíp is still talking.
+    await _trace(t, _line(0.3));
+    speaker.finish();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey('dictation-flash')), findsNothing);
+  });
+
+  testWidgets('a wrong glyph flashes its wrong stroke after Chíp speaks',
+      (t) async {
+    final speaker = _HeldSpeaker();
+    await _pump(t, speaker: speaker);
+    speaker.finish();
+    await _trace(t, _line(0.7));
+    await _trace(t, _line(0.3));
+    await _done(t);
+    expect(find.byKey(const ValueKey('dictation-flash')), findsNothing);
+    speaker.finish();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey('dictation-flash')), findsOneWidget);
+  });
+
+  testWidgets('turning the tablet keeps the strokes and Chíp\'s line',
+      (t) async {
+    final speaker = FakeSpeaker();
+    await _pump(t, size: const Size(1024, 1366), speaker: speaker);
+    await _trace(t, _line(0.3));
+    t.view.physicalSize = const Size(1366, 1024);
+    await t.pumpAndSettle();
+    expect(t.widget<TracePad>(find.byType(TracePad)).inked, hasLength(1));
+    expect(find.text('Bé viết hai nét nhé!'), findsOneWidget);
+    expect(speaker.spoken, ['Bé viết hai nét nhé!']);
   });
 }

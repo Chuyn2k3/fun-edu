@@ -114,7 +114,7 @@ class _DictationScreenState extends ConsumerState<DictationScreen> {
       }
       if (strokeCount != null) {
         await refreshNotebookPage(db, kidId, glyphId, strokeCount: strokeCount);
-        ref.invalidate(notebookProvider);
+        if (mounted) ref.invalidate(notebookProvider);
       }
     } catch (e, st) {
       debugPrint('dictation log failed: $e\n$st');
@@ -125,11 +125,14 @@ class _DictationScreenState extends ConsumerState<DictationScreen> {
     }
   }
 
+  /// One wrong row at stroke 0 per wrong "Xong": "Vở của bé" (bestWritings)
+  /// then counts it as one mistake of the next right writing, whichever
+  /// stroke was wrong.
   void _onWrong(Glyph glyph, DictationResult r) {
     final n = glyph.strokes.length;
     final index = math.min(r.firstWrong ?? 0, n - 1);
     final dev = index < r.perStroke.length ? r.perStroke[index].deviation : 0.0;
-    unawaited(_log(glyph.id, [(index, false, r.error?.name, dev, null)]));
+    unawaited(_log(glyph.id, [(0, false, r.error?.name, dev, null)]));
   }
 
   void _onDone(Glyph glyph, DictationItemOutcome outcome) {

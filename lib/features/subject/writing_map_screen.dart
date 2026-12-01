@@ -276,7 +276,6 @@ class _GlyphTile extends StatelessWidget {
   }
 }
 
-/// Single-glyph practice: records the glyph only (no lesson stars).
 /// "Nghe – viết": write traced glyphs from Chíp's voice, without a model.
 class _DictationEntry extends StatelessWidget {
   const _DictationEntry({required this.tablet, required this.onTap});
@@ -321,6 +320,7 @@ class _DictationEntry extends StatelessWidget {
   }
 }
 
+/// Single-glyph practice: records the glyph only (no lesson stars).
 class PracticeScreen extends ConsumerWidget {
   const PracticeScreen(this.glyphId, {super.key});
 
