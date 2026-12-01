@@ -272,9 +272,60 @@ class _Reading {
 /// reading of the strokes — each letter's details (dot, bar, hat, breve,
 /// horn) right after its body or after all bodies, the tone mark last or
 /// among those late strokes, or no mark at all — and keeps the best grade.
+///
+/// A tone mark on i may replace its dot (í, ỉ, as in print): the dotless i
+/// is tried too.
 SyllableResult gradeSyllable(SyllableModel model, List<Stroke> drawn) {
+  final variants = [model.letters];
+  final on = model.markOn;
+  if (model.mark != null &&
+      on != null &&
+      model.letters[on].id == 'chu-i' &&
+      model.letters[on].strokes.length > 1) {
+    final i = model.letters[on];
+    variants.add([
+      for (var k = 0; k < model.letters.length; k++)
+        k == on
+            ? Glyph(
+                id: i.id,
+                label: i.label,
+                speech: i.speech,
+                ruling: i.ruling,
+                strokes: [i.strokes.first],
+              )
+            : model.letters[k],
+    ]);
+  }
+  SyllableResult? best;
+  var bestRank = -1;
+  for (final letters in variants) {
+    final r = _gradeWith(model, letters, drawn);
+    if (r == null) continue;
+    final rank = _rank(r, model);
+    if (rank > bestRank) {
+      bestRank = rank;
+      best = r;
+    }
+  }
+  if (best != null) return best;
+  final total = model.letters.fold<int>(0, (a, g) => a + g.strokes.length) +
+      (model.mark != null ? 1 : 0);
+  return SyllableResult(
+    ok: false,
+    error: drawn.length < total
+        ? SyllableError.missingStrokes
+        : SyllableError.extraStrokes,
+  );
+}
+
+/// The best grade of [drawn] read against [letters] (the model's letters,
+/// or a variant of them); null when no reading fits the stroke count.
+SyllableResult? _gradeWith(
+  SyllableModel model,
+  List<Glyph> letters,
+  List<Stroke> drawn,
+) {
   final paper = model.paper;
-  final letters = model.letters;
   final n = letters.length;
   final counts = [for (final g in letters) g.strokes.length];
   final bodies = [for (final g in letters) bodyStrokeCount(g)];
@@ -340,19 +391,12 @@ SyllableResult gradeSyllable(SyllableModel model, List<Stroke> drawn) {
     }
   }
 
-  if (readings.isEmpty) {
-    return SyllableResult(
-      ok: false,
-      error: drawn.length < total + (hasMark ? 1 : 0)
-          ? SyllableError.missingStrokes
-          : SyllableError.extraStrokes,
-    );
-  }
+  if (readings.isEmpty) return null;
 
   SyllableResult? best;
   var bestRank = -1;
   for (final r in readings) {
-    final graded = _grade(model, paper, r);
+    final graded = _grade(model, letters, paper, r);
     final rank = _rank(graded, model);
     if (rank > bestRank) {
       bestRank = rank;
@@ -373,9 +417,14 @@ int _rank(SyllableResult r, SyllableModel m) {
       };
 }
 
-SyllableResult _grade(SyllableModel model, GlyphRuling paper, _Reading r) {
-  for (var i = 0; i < model.letters.length; i++) {
-    final g = model.letters[i];
+SyllableResult _grade(
+  SyllableModel model,
+  List<Glyph> letters,
+  GlyphRuling paper,
+  _Reading r,
+) {
+  for (var i = 0; i < letters.length; i++) {
+    final g = letters[i];
     final result = gradeDictation(
       glyphInGroup(g, paper),
       r.letters[i],
@@ -405,11 +454,28 @@ SyllableResult _grade(SyllableModel model, GlyphRuling paper, _Reading r) {
         ok: false, error: SyllableError.forgotMark, letterStrokes: r.letters);
   }
   final cell = paper.cell / paper.windowSide;
-  final vowel = r.letters[on].take(bodyStrokeCount(model.letters[on]));
-  final vb = _box(vowel);
+  List<Stroke> body(int i) =>
+      r.letters[i].take(bodyStrokeCount(letters[i])).toList();
+  final vb = _box(body(on));
   final c = _centroid(drawnMark);
+  // Horizontal distance from the mark to letter [i]'s body (0 inside it).
+  double gap(int i) {
+    final b = _box(body(i));
+    return c.x < b.x0
+        ? b.x0 - c.x
+        : c.x > b.x1
+            ? c.x - b.x1
+            : 0.0;
+  }
+
+  // A mark nearer another letter (the i of "đồi") is not on this vowel.
+  final nearest = [
+    for (var i = 0; i < letters.length; i++)
+      if (i != on) gap(i),
+  ].every((g) => gap(on) <= g);
   final below = mark.id == 'dau-nang';
-  final placed = c.x >= vb.x0 - 0.5 * cell &&
+  final placed = nearest &&
+      c.x >= vb.x0 - 0.5 * cell &&
       c.x <= vb.x1 + 1.5 * cell &&
       (below ? c.y > vb.y1 : c.y < vb.y0);
   if (!placed) {

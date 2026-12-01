@@ -182,4 +182,31 @@ void main() {
     expect(gradeSyllable(m, [..._asModel(m), _letter(m, 0).first]).error,
         SyllableError.extraStrokes);
   });
+
+  test('a mark over the neighbouring i is misplacedMark', () {
+    for (final w in ['đồi', 'núi']) {
+      final m = _model(w);
+      final i = m.letters.length - 1;
+      final mark = _mark(m);
+      final mc = _centre(mark), ic = _centre(_letter(m, i));
+      final drawn = [
+        for (var k = 0; k < m.letters.length; k++) ..._letter(m, k),
+        ..._move(mark, mc, dx: ic.x - mc.x),
+      ];
+      expect(gradeSyllable(m, drawn).error, SyllableError.misplacedMark,
+          reason: w);
+    }
+  });
+
+  test('khỉ written without the dot of i is ok', () {
+    final m = _model('khỉ');
+    final drawn = [
+      ..._letter(m, 0),
+      ..._letter(m, 1),
+      _letter(m, 2).first,
+      ..._mark(m),
+    ];
+    final r = gradeSyllable(m, drawn);
+    expect(r.ok, isTrue, reason: '${r.error} at ${r.letterIndex}');
+  });
 }
