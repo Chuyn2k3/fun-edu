@@ -16,6 +16,7 @@ import '../../online/net/network_status.dart';
 import '../../online/online_config.dart';
 import '../../parent/parent_gate_route.dart';
 import '../../progress/progress_repository.dart';
+import '../../billing/unlock_store.dart';
 import '../../ui/assets.dart';
 import '../../ui/feedback/feedback.dart';
 import '../../ui/layout/form_factor.dart';
@@ -418,7 +419,9 @@ final fuelHubProvider = FutureProvider.autoDispose<
   final game = await ref.watch(gameRepositoryProvider.future);
   final stats = await progress.glyphStats();
   return (
-    open: eligibleDictationIds(stats).length >= dictationMinEligible,
+    open: eligibleDictationIds(stats, unlocked: ref.watch(isUnlockedProvider))
+            .length >=
+        dictationMinEligible,
     best: await game.fuelBest(),
     rocket: RocketSprite.forItem((await game.selected()).rocket).asset,
   );

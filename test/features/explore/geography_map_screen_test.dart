@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/data/app_database.dart';
 import 'package:funedu/explore/geography_generator.dart';
 import 'package:funedu/explore/geography_level.dart';
@@ -59,6 +60,8 @@ void main() {
     addTearDown(router.dispose);
     await t.pumpWidget(ProviderScope(
       overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
         databaseProvider.overrideWithValue(db),
         speakerProvider.overrideWithValue(_QuietSpeaker()),
       ],

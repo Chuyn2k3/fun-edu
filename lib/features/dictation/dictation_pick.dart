@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../billing/free_tier.dart';
 import '../../learning/writing_ladder.dart';
 import '../../progress/progress_repository.dart';
 import '../../stroke/dictation_window.dart';
@@ -14,13 +15,17 @@ const dictationMinEligible = 3;
 
 /// Digits, letters and capitals the child has traced at least once, in
 /// [ladder] order.
+/// Without the lifetime unlock ([unlocked] false) only free glyphs.
 List<String> eligibleDictationIds(
   Map<String, GlyphStat> stats, {
   List<String> ladder = writingLadder,
+  bool unlocked = true,
 }) =>
     [
       for (final id in ladder)
-        if (dictationGroupOf(id) != null && (stats[id]?.completions ?? 0) >= 1)
+        if (dictationGroupOf(id) != null &&
+            (stats[id]?.completions ?? 0) >= 1 &&
+            (unlocked || isGlyphFree(id)))
           id,
     ];
 
@@ -47,8 +52,10 @@ List<String> pickDictationRound(
 List<String> eligibleSyllables(
   Map<String, GlyphStat> stats, {
   List<(String, String)>? syllables,
+  bool unlocked = true,
 }) {
-  bool traced(String id) => (stats[id]?.completions ?? 0) >= 1;
+  bool traced(String id) =>
+      (stats[id]?.completions ?? 0) >= 1 && (unlocked || isGlyphFree(id));
   return [
     for (final (word, _) in syllables ?? dictationSyllables)
       if (_allTraced(parseSyllable(word), traced)) word,

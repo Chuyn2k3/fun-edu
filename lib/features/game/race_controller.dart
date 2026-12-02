@@ -287,8 +287,8 @@ class RaceController extends AutoDisposeNotifier<RaceState> {
     final repo = await ref.read(gameRepositoryProvider.future);
     final levels = await ref.read(levelRepositoryProvider.future);
     final progress = await ref.read(progressRepositoryProvider.future);
-    final mathLevel = await levels.levelOf('toan') ?? 0;
-    final writingStart = await levels.levelOf('viet') ?? 0;
+    final mathLevel = await levels.effectiveLevelOf('toan');
+    final writingStart = await levels.effectiveLevelOf('viet');
     final stats = await progress.glyphStats();
     final speech = <String, String>{};
     if (subject == RaceSubject.tiengViet) {

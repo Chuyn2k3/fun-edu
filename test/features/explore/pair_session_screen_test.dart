@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/data/app_database.dart';
 import 'package:funedu/explore/explore_flags.dart';
 import 'package:funedu/explore/explore_island.dart';
@@ -74,6 +75,8 @@ Future<_Spy> _pump(WidgetTester t, {void Function(int, int)? done}) async {
   final spy = _Spy();
   await t.pumpWidget(ProviderScope(
     overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
       speakerProvider.overrideWithValue(spy),
       homeSummaryProvider.overrideWith((_) async => const HomeSummary(
           totalStars: 1, learnedDaysThisWeek: 1, masteredWriting: 0)),
@@ -169,6 +172,8 @@ void main() {
     addTearDown(router.dispose);
     await t.pumpWidget(ProviderScope(
       overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
         speakerProvider.overrideWithValue(_Spy()),
         homeSummaryProvider.overrideWith((_) async => const HomeSummary(
             totalStars: 1, learnedDaysThisWeek: 1, masteredWriting: 0)),
@@ -201,6 +206,8 @@ void main() {
     addTearDown(router.dispose);
     await t.pumpWidget(ProviderScope(
       overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
         databaseProvider.overrideWithValue(db),
         exploreIslandsProvider.overrideWithValue([geographyIsland, _island]),
       ],

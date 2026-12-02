@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../progress/progress_repository.dart';
+import '../../billing/unlock_store.dart';
 import '../../stroke/glyph.dart';
 import '../../stroke/glyph_repository.dart';
 import '../../stroke/syllable.dart';
@@ -72,7 +73,8 @@ class _SyllableDictationScreenState
           for (final w in words) w: buildSyllable(w, spelling[w]!, byId, paper),
         };
         _eligible = [
-          for (final w in eligibleSyllables(stats))
+          for (final w in eligibleSyllables(stats,
+              unlocked: ref.read(isUnlockedProvider)))
             if (_models.containsKey(w)) w,
         ];
         _loaded = true;

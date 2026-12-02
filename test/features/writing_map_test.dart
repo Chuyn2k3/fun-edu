@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/ui/widgets/pressable.dart';
 import 'package:funedu/data/app_database.dart';
 import 'package:funedu/profile/kid_repository.dart';
@@ -73,6 +74,8 @@ Future<AppDatabase> _pump(
   await t.pumpWidget(
     ProviderScope(
       overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
         databaseProvider.overrideWithValue(db),
         currentKidIdProvider.overrideWith((ref) async => 1),
         if (repo != null)

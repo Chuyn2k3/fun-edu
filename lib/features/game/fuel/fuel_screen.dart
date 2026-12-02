@@ -7,6 +7,7 @@ import '../../../game/data/game_repository.dart';
 import '../../../game/fuel/fuel_rules.dart';
 import '../../../game/scene/rocket_sprite.dart';
 import '../../../progress/progress_repository.dart';
+import '../../../billing/unlock_store.dart';
 import '../../../stroke/dictation_window.dart';
 import '../../../stroke/glyph.dart';
 import '../../../stroke/glyph_repository.dart';
@@ -73,7 +74,8 @@ class _FuelScreenState extends ConsumerState<FuelScreen> {
             ]),
         };
         final eligible = [
-          for (final id in eligibleDictationIds(stats))
+          for (final id in eligibleDictationIds(stats,
+              unlocked: ref.read(isUnlockedProvider)))
             if (byId.containsKey(id)) id,
         ];
         // Same gate as the hub card, also when the route is opened directly.

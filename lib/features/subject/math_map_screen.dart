@@ -388,7 +388,7 @@ class _PracticeMathScreenState extends ConsumerState<PracticeMathScreen> {
     _busy = true;
     try {
       final repo = await ref.read(levelRepositoryProvider.future);
-      final current = await repo.levelOf('toan') ?? 0;
+      final current = await repo.effectiveLevelOf('toan');
       if (widget.levelIndex == current) {
         await repo.recordMathSession(
           firstTryCorrect: firstTryCorrect,

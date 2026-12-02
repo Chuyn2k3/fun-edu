@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/data/app_database.dart';
 import 'package:funedu/profile/kid_repository.dart';
 import 'package:funedu/features/lesson/lesson_done_screen.dart';
@@ -115,6 +116,8 @@ Future<AppDatabase> _pump(
   await t.pumpWidget(
     ProviderScope(
       overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
         databaseProvider.overrideWithValue(db),
         currentKidIdProvider.overrideWith((ref) async => 1),
         if (flaky != null)
@@ -192,6 +195,8 @@ void main() {
       await t.pumpWidget(
         ProviderScope(
           overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
             databaseProvider.overrideWithValue(db),
             currentKidIdProvider.overrideWith((ref) async => 1)
           ],
@@ -318,6 +323,8 @@ void main() {
     final second = Completer<List<LessonItem>>();
     final container = ProviderContainer(
       overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
         databaseProvider.overrideWithValue(db),
         currentKidIdProvider.overrideWith((ref) async => 1),
         todayLessonProvider.overrideWith(
@@ -358,6 +365,8 @@ void main() {
     await t.pumpWidget(
       ProviderScope(
         overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
           databaseProvider.overrideWithValue(db),
           currentKidIdProvider.overrideWith((ref) async => 1),
         ],
@@ -389,6 +398,8 @@ void main() {
       await t.pumpWidget(
         ProviderScope(
           overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
             databaseProvider.overrideWithValue(db),
             currentKidIdProvider.overrideWith((ref) async => 1),
           ],

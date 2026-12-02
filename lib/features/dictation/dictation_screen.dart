@@ -9,6 +9,7 @@ import '../../collection/notebook_pages.dart';
 import '../../data/app_database.dart';
 import '../../profile/kid_repository.dart';
 import '../../progress/progress_repository.dart';
+import '../../billing/unlock_store.dart';
 import '../../stroke/dictation.dart';
 import '../../stroke/dictation_window.dart';
 import '../../stroke/glyph.dart';
@@ -73,7 +74,8 @@ class _DictationScreenState extends ConsumerState<DictationScreen> {
         _glyphs = byId;
         _papers = papers;
         _eligible = [
-          for (final id in eligibleDictationIds(stats))
+          for (final id in eligibleDictationIds(stats,
+              unlocked: ref.read(isUnlockedProvider)))
             if (byId.containsKey(id)) id,
         ];
         _loaded = true;

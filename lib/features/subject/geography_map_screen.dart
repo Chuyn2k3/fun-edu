@@ -422,7 +422,7 @@ class _PracticeExploreScreenState
     final island = widget.island;
     try {
       final repo = await ref.read(levelRepositoryProvider.future);
-      final current = (await repo.levelOf(island.id) ?? 0)
+      final current = (await repo.effectiveLevelOf(island.id))
           .clamp(0, island.levels.length - 1);
       if (widget.levelIndex == current) {
         await repo.recordExploreSession(

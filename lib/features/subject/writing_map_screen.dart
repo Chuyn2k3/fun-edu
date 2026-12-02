@@ -6,6 +6,7 @@ import '../../learning/today_lesson_provider.dart';
 import '../../learning/writing_ladder.dart';
 import '../../learning/writing_sections.dart';
 import '../../progress/progress_repository.dart';
+import '../../billing/unlock_store.dart';
 import '../../stroke/glyph.dart';
 import '../../stroke/glyph_repository.dart';
 import '../dictation/dictation_pick.dart';
@@ -62,9 +63,13 @@ class _WritingMapScreenState extends ConsumerState<WritingMapScreen> {
   Widget build(BuildContext context) {
     final stats = ref.watch(writingStatsProvider).valueOrNull ?? const {};
     final canDictate =
-        eligibleDictationIds(stats).length >= dictationMinEligible;
+        eligibleDictationIds(stats, unlocked: ref.watch(isUnlockedProvider))
+                .length >=
+            dictationMinEligible;
     final canDictateSyllables =
-        eligibleSyllables(stats).length >= dictationMinEligible;
+        eligibleSyllables(stats, unlocked: ref.watch(isUnlockedProvider))
+                .length >=
+            dictationMinEligible;
     final available =
         ref.watch(glyphListProvider).valueOrNull ?? const <Glyph>[];
     final byId = {for (final g in available) g.id: g};

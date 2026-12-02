@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/data/app_database.dart';
 import 'package:funedu/features/game/fuel/fuel_item.dart';
 import 'package:funedu/features/game/fuel/fuel_launch.dart';
@@ -76,6 +77,8 @@ Future<void> _open(WidgetTester t, _Env e, {bool still = false}) async {
   await t.pumpWidget(
     ProviderScope(
       overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
         databaseProvider.overrideWithValue(e.db),
         currentKidIdProvider.overrideWith((ref) async => e.kid),
         speakerProvider.overrideWithValue(e.speaker),
@@ -214,6 +217,8 @@ void main() {
       (t) async {
     final e = await _setUp(t);
     final container = ProviderContainer(overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
       databaseProvider.overrideWithValue(e.db),
       currentKidIdProvider.overrideWith((ref) async => e.kid),
       speakerProvider.overrideWithValue(e.speaker),
@@ -263,7 +268,9 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       await t.pumpWidget(ProviderScope(
-        overrides: [speakerProvider.overrideWithValue(FakeSpeaker())],
+        overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),speakerProvider.overrideWithValue(FakeSpeaker())],
         child: MediaQuery(
           data: MediaQueryData(size: size, disableAnimations: still),
           child: MaterialApp(

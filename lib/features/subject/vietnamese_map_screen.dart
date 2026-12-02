@@ -382,7 +382,7 @@ class _PracticeVietnameseScreenState
     _busy = true;
     try {
       final repo = await ref.read(levelRepositoryProvider.future);
-      final current = await repo.levelOf('tieng-viet') ?? 0;
+      final current = await repo.effectiveLevelOf('tieng-viet');
       if (widget.levelIndex == current) {
         await repo.recordVietnameseSession(
           firstTryCorrect: firstTryCorrect,

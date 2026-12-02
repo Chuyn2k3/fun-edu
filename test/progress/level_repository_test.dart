@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/data/app_database.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:funedu/profile/kid_repository.dart';
@@ -74,7 +75,9 @@ void main() {
           .addKid(nickname: 'Na', avatar: 'a', age: 5);
       await LevelRepository(db, kidId: kid).setLevel('dia-ly', stored);
       final container = ProviderContainer(
-          overrides: [databaseProvider.overrideWithValue(db)]);
+          overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),databaseProvider.overrideWithValue(db)]);
       addTearDown(container.dispose);
       expect(await container.read(geographyLevelIndexProvider.future), shown);
     });
@@ -118,6 +121,8 @@ void main() {
     final kid = await KidRepository(db)
         .addKid(nickname: 'Na', avatar: 'a', age: 5);
     final c = ProviderContainer(overrides: [
+        // Feature tests run on an unlocked app (billing has its own tests).
+        isUnlockedProvider.overrideWithValue(true),
       databaseProvider.overrideWithValue(db),
       exploreIslandEnabledProvider.overrideWithValue(true),
       ...extra,
