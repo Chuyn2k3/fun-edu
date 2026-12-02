@@ -31,6 +31,13 @@ services:
       APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
       APPLE_KEY_ID: ${APPLE_KEY_ID:-}
       APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
+      APPSTORE_ISSUER_ID: ${APPSTORE_ISSUER_ID:-}
+      APPSTORE_KEY_ID: ${APPSTORE_KEY_ID:-}
+      APPSTORE_PRIVATE_KEY: ${APPSTORE_PRIVATE_KEY:-}
+      APPSTORE_BUNDLE_ID: ${APPSTORE_BUNDLE_ID:-com.ibme.funedu}
+      APPSTORE_ENV: ${APPSTORE_ENV:-production}
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:-}
+      GOOGLE_PLAY_PACKAGE: ${GOOGLE_PLAY_PACKAGE:-com.ibme.funedu}
     # Only Caddy talks to the app; no public port.
     expose:
       - "8080"

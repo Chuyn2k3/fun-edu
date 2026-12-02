@@ -1,5 +1,8 @@
 package com.ibme.funedu.server.auth;
 
+import com.ibme.funedu.server.billing.PurchaseService;
+import java.util.List;
+
 import com.ibme.funedu.server.sync.AccountSummary;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -37,14 +40,16 @@ public class AuthController {
 
     public record RefreshRequest(@NotBlank @Size(max = 256) String refreshToken) {}
 
-    public record MeResponse(UUID familyId, String provider, String email) {}
+    public record MeResponse(UUID familyId, String provider, String email, List<String> entitlements) {}
 
     private final AuthService auth;
     private final AccountSummary accountSummary;
+    private final PurchaseService purchases;
 
-    public AuthController(AuthService auth, AccountSummary accountSummary) {
+    public AuthController(AuthService auth, AccountSummary accountSummary, PurchaseService purchases) {
         this.auth = auth;
         this.accountSummary = accountSummary;
+        this.purchases = purchases;
     }
 
     @PostMapping("/auth/{provider}")
@@ -73,7 +78,7 @@ public class AuthController {
     @GetMapping("/me")
     public MeResponse me(@AuthenticationPrincipal Jwt token) {
         AuthService.Parent p = auth.currentParent(token);
-        return new MeResponse(p.familyId(), p.provider(), p.email());
+        return new MeResponse(p.familyId(), p.provider(), p.email(), purchases.entitlements(p.familyId()));
     }
 
     /** Required by both stores: parents can delete their account from the app. */

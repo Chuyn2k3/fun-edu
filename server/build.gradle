@@ -31,6 +31,8 @@ dependencies {
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
+    // Test-only: builds throwaway certificate chains for App Store JWS tests.
+    testImplementation 'org.bouncycastle:bcpkix-jdk18on:1.78.1'
     // Lets TestRestTemplate read 401 answers to POST requests.
     testImplementation 'org.apache.httpcomponents.client5:httpclient5'
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'

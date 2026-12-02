@@ -223,3 +223,23 @@ Máy chủ 24 GB RAM được quy hoạch bằng Docker Compose resource limits 
     TEST_DB_URL=jdbc:postgresql://localhost:5432/funedu_test ./gradlew loadTest
     ```
 
+## 10. Mua trong ứng dụng (mở khóa trọn đời)
+
+Sản phẩm: **`funedu_unlock_lifetime`** (mua một lần). App mở khóa ngay trên máy khi kho báo mua xong; nếu ba mẹ đã đăng nhập, app gửi giao dịch lên `POST /api/v1/purchases`, máy chủ hỏi Apple/Google và mở khóa cho cả gia đình (`GET /api/v1/me` → `entitlements: ["lifetime"]`). Chưa cấu hình khóa → máy chủ trả 503 `store_not_configured`, app giữ giao dịch gửi lại sau; mở khóa trên máy không bị ảnh hưởng.
+
+**App Store**
+1. App Store Connect → Agreements, Tax, and Banking: ký **Paid Apps Agreement**, điền thuế và ngân hàng.
+2. App → Monetization → In-App Purchases → **+** → *Non-Consumable*, Product ID `funedu_unlock_lifetime`, đặt giá, tên/mô tả tiếng Việt, ảnh chụp màn hình xét duyệt.
+3. Users and Access → Integrations → **In-App Purchase** → tạo khóa: ghi **Issuer ID**, **Key ID**, tải file `.p8` (chỉ tải được một lần).
+4. Điền `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_ID`, `APPSTORE_PRIVATE_KEY` (nội dung `.p8`), `APPSTORE_BUNDLE_ID`, `APPSTORE_ENV` vào `server/deploy/.env`. Thử bằng tài khoản **Sandbox** (Users and Access → Sandbox) với `APPSTORE_ENV=sandbox`.
+5. Máy chủ chỉ tin giao dịch có chuỗi chứng chỉ về **Apple Root CA - G3** (đã kèm trong máy chủ, `server/src/main/resources/billing/apple-root-ca-g3.cer`).
+
+**Google Play**
+1. Play Console → Monetize → Products → **In-app products** → tạo `funedu_unlock_lifetime`, đặt giá, kích hoạt (cần một bản app đã tải lên kênh thử).
+2. Google Cloud (dự án liên kết Play Console) → bật **Google Play Android Developer API** → tạo **tài khoản dịch vụ** → tạo khóa JSON.
+3. Play Console → Users and permissions → mời email tài khoản dịch vụ, cấp quyền *View financial data* + *Manage orders*.
+4. Điền `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (nội dung JSON, một dòng) và `GOOGLE_PLAY_PACKAGE` vào `server/deploy/.env`.
+5. Thử bằng **License testing** (Play Console → Setup → License testing) — giao dịch thử không mất tiền.
+
+**Chưa làm:** xử lý hoàn tiền (App Store Server Notifications / Play Real-time Developer Notifications); cột `purchases.revoked_at` để dành.
+

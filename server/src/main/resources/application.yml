@@ -51,6 +51,18 @@ funedu:
       jwks-uri: https://appleid.apple.com/auth/keys
       # Bundle id for iOS + Services ID for Android/web.
       client-ids: ${APPLE_CLIENT_IDS:com.ibme.funedu}
+  billing:
+    # In-app purchase checks (optional; without them purchases answer
+    # "store_not_configured" and the app keeps them to send again later).
+    appstore:
+      issuer-id: ${APPSTORE_ISSUER_ID:}
+      key-id: ${APPSTORE_KEY_ID:}
+      private-key: ${APPSTORE_PRIVATE_KEY:}
+      bundle-id: ${APPSTORE_BUNDLE_ID:com.ibme.funedu}
+      environment: ${APPSTORE_ENV:production}
+    play:
+      service-account-json: ${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:}
+      package-name: ${GOOGLE_PLAY_PACKAGE:com.ibme.funedu}
   apple:
     # Sign in with Apple key (Apple Developer > Keys): exchange codes and
     # revoke tokens on account deletion. Optional; skipped when unset.

@@ -86,7 +86,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String uri = req.getRequestURI();
         long now = clock.millis();
 
-        if (uri.startsWith("/api/v1/auth/")) {
+        if (uri.startsWith("/api/v1/auth/") || "/api/v1/purchases".equals(uri)) {
             long retry = tryAcquire(authIpBuckets, req.getRemoteAddr(), WINDOW_MS, authPerIp, now);
             if (retry > 0) {
                 reject(res, retry);
