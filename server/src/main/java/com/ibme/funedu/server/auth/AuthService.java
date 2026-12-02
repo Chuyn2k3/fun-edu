@@ -68,8 +68,12 @@ public class AuthService {
      * kept sealed so deleting the account can revoke it. Apple being down
      * never blocks the sign-in.
      */
-    public Session signIn(String provider, String idToken, String authorizationCode, UUID deviceId) {
+    public Session signIn(String provider, String idToken, String authorizationCode, String nonce,
+            UUID deviceId) {
         Jwt jwt = idTokens.decode(provider, idToken);
+        if ("apple".equals(provider) && !AppleNonce.matches(jwt.getClaimAsString("nonce"), nonce)) {
+            throw new AuthFailedException("nonce mismatch");
+        }
         String subject = jwt.getSubject();
         String email = emailOf(jwt);
         Parent parent;

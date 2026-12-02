@@ -17,10 +17,14 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1")
 public class AuthController {
 
-    /** [authorizationCode]: Apple only, optional (lets deletion revoke Apple's token). */
+    /**
+     * [authorizationCode]: Apple only, optional (lets deletion revoke Apple's token).
+     * [nonce]: Apple only, required — the raw nonce whose SHA-256 the id token holds.
+     */
     public record SignInRequest(
             @NotBlank @Size(max = 8192) String idToken,
             @Size(max = 2048) String authorizationCode,
+            @Size(max = 128) String nonce,
             @NotNull UUID deviceId) {}
 
     public record SignInResponse(
@@ -48,7 +52,7 @@ public class AuthController {
         if (!auth.supports(provider)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "not_found"));
         }
-        AuthService.Session session = auth.signIn(provider, req.idToken(), req.authorizationCode(), req.deviceId());
+        AuthService.Session session = auth.signIn(provider, req.idToken(), req.authorizationCode(), req.nonce(), req.deviceId());
         AccountSummary.Result account = accountSummary.of(session.familyId());
         return ResponseEntity.ok(new SignInResponse(
                 session.accessToken(), session.refreshToken(), session.expiresIn(),

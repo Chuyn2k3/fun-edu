@@ -47,7 +47,9 @@ class AuthFlowTest {
     }
 
     ResponseEntity<Map<String, Object>> signIn(String provider, String idToken, UUID deviceId) {
-        return post("/api/v1/auth/" + provider, Map.of("idToken", idToken, "deviceId", deviceId.toString()));
+        return post("/api/v1/auth/" + provider, "apple".equals(provider)
+                ? Map.of("idToken", idToken, "deviceId", deviceId.toString(), "nonce", TEST_NONCE)
+                : Map.of("idToken", idToken, "deviceId", deviceId.toString()));
     }
 
     ResponseEntity<Map<String, Object>> withBearer(HttpMethod method, String path, String access) {

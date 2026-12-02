@@ -83,8 +83,10 @@ class AppleRevokeTest {
 
     Map<String, Object> signIn(String idToken, String code) {
         var body = code == null
-                ? Map.of("idToken", idToken, "deviceId", UUID.randomUUID().toString())
-                : Map.of("idToken", idToken, "authorizationCode", code, "deviceId", UUID.randomUUID().toString());
+                ? Map.of("idToken", idToken, "deviceId", UUID.randomUUID().toString(),
+                        "nonce", TestIdTokens.TEST_NONCE)
+                : Map.of("idToken", idToken, "authorizationCode", code, "deviceId", UUID.randomUUID().toString(),
+                        "nonce", TestIdTokens.TEST_NONCE);
         var res = http.exchange("/api/v1/auth/apple", HttpMethod.POST, new HttpEntity<>(body), JSON);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
         return res.getBody();

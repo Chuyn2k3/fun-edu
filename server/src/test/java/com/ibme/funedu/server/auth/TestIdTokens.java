@@ -49,7 +49,20 @@ public class TestIdTokens {
         return sign(GOOGLE, "https://accounts.google.com", GOOGLE_CLIENT, subject, Instant.now().plusSeconds(600));
     }
 
+    /** The raw nonce tests send next to [appleToken]. */
+    public static final String TEST_NONCE = "test-nonce";
+
     public static String appleToken(String subject) {
+        return appleToken(subject, TEST_NONCE);
+    }
+
+    /** An Apple id token holding SHA-256(hex) of [rawNonce], as Apple returns it. */
+    public static String appleToken(String subject, String rawNonce) {
+        return sign(APPLE, "https://appleid.apple.com", APPLE_CLIENT, subject,
+                Instant.now().plusSeconds(600), AppleNonce.sha256Hex(rawNonce));
+    }
+
+    public static String appleTokenWithoutNonce(String subject) {
         return sign(APPLE, "https://appleid.apple.com", APPLE_CLIENT, subject, Instant.now().plusSeconds(600));
     }
 
@@ -58,19 +71,25 @@ public class TestIdTokens {
     }
 
     public static String sign(KeyPair key, String issuer, String audience, String subject, Instant expiresAt) {
+        return sign(key, issuer, audience, subject, expiresAt, null);
+    }
+
+    public static String sign(KeyPair key, String issuer, String audience, String subject, Instant expiresAt,
+            String nonce) {
         RSAKey jwk = new RSAKey.Builder((RSAPublicKey) key.getPublic())
                 .privateKey((RSAPrivateKey) key.getPrivate())
                 .keyID("test")
                 .build();
         var encoder = new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(jwk)));
-        var claims = JwtClaimsSet.builder()
+        var builder = JwtClaimsSet.builder()
                 .issuer(issuer)
                 .audience(java.util.List.of(audience))
                 .subject(subject)
                 .issuedAt(expiresAt.minusSeconds(1200))
                 .expiresAt(expiresAt)
-                .claim("email", subject + "@example.com")
-                .build();
+                .claim("email", subject + "@example.com");
+        if (nonce != null) builder.claim("nonce", nonce);
+        var claims = builder.build();
         var header = JwsHeader.with(SignatureAlgorithm.RS256).keyId("test").build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
