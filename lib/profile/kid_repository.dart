@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../billing/unlock_store.dart';
 import '../data/app_database.dart';
 import '../online/uuid.dart';
 
@@ -161,7 +162,8 @@ class KidRepository {
       (_db.delete(_db.appSettings)..where((t) => t.key.equals(key))).go();
 
   /// Wipes all kid profiles, progress, and settings, preserving only device-level
-  /// identifiers and consent: deviceId, consentAt, link.restorePending.
+  /// identifiers, consent and the purchase unlock: deviceId, consentAt,
+  /// link.restorePending, unlock.*.
   Future<void> wipeKidData() => _db.transaction(() async {
         for (final table in _db.allTables) {
           if (table == _db.appSettings) continue;
@@ -172,18 +174,24 @@ class KidRepository {
                     'deviceId',
                     'consentAt',
                     restorePendingKey,
+                    unlockSourceKey,
+                    unlockPendingKey,
                   ])))
             .go();
       });
 
-  /// Wipes every table: kids, settings and all progress, keeping only deviceId.
+  /// Wipes every table: kids, settings and all progress, keeping only
+  /// deviceId and the purchase unlock (it belongs to the store account).
   Future<void> deleteAllData() => _db.transaction(() async {
-        final deviceId = await setting('deviceId');
+        final keep = {
+          for (final k in ['deviceId', unlockSourceKey, unlockPendingKey])
+            k: await setting(k),
+        };
         for (final table in _db.allTables) {
           await _db.delete(table).go();
         }
-        if (deviceId != null) {
-          await setSetting('deviceId', deviceId);
+        for (final e in keep.entries) {
+          if (e.value != null) await setSetting(e.key, e.value!);
         }
       });
 }
