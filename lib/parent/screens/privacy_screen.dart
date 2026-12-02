@@ -49,6 +49,18 @@ const privacySections = <(String, List<String>)>[
     ],
   ),
   (
+    'Mua trong ứng dụng',
+    [
+      'Gói "ChipChip trọn đời" được mua qua App Store (Apple) hoặc Google '
+          'Play (Google); Apple và Google xử lý việc thanh toán, chúng tôi '
+          'không lưu thông tin thanh toán.',
+      'Nếu ba mẹ đã đăng nhập Tài khoản gia đình, mã giao dịch được gửi lên '
+          'máy chủ FunEdu để kiểm tra với Apple/Google và mở khóa cho mọi máy '
+          'của gia đình. Mua khi chưa đăng nhập thì mã giao dịch được gửi khi '
+          'ba mẹ đăng nhập. Không đăng nhập thì không gửi gì.',
+    ],
+  ),
+  (
     'Chúng tôi không làm gì',
     [
       '• Không chia sẻ dữ liệu của bé với bên thứ ba.',

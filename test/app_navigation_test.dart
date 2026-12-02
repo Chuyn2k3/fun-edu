@@ -105,6 +105,10 @@ void main() {
       await openParentCorner(t);
       await t.tap(find.text('Cài đặt'));
       await settle(t);
+      // The lifetime card sits above: scroll down to it.
+      await t.scrollUntilVisible(find.textContaining('Làm lại bài xếp cấp'), 200,
+          scrollable: find.byWidgetPredicate((w) =>
+              w is Scrollable && w.axisDirection == AxisDirection.down).first);
       await t.tap(find.textContaining('Làm lại bài xếp cấp'));
       await settle(t);
       await t.tap(find.text('Về màn bé'));
@@ -152,6 +156,10 @@ void main() {
       await openParentCorner(t, push: true);
       await t.tap(find.text('Cài đặt'));
       await settle(t);
+      // The lifetime card sits above: scroll down to it.
+      await t.scrollUntilVisible(find.textContaining('Làm lại bài xếp cấp'), 200,
+          scrollable: find.byWidgetPredicate((w) =>
+              w is Scrollable && w.axisDirection == AxisDirection.down).first);
       await t.tap(find.textContaining('Làm lại bài xếp cấp'));
       await settle(t);
       await t.binding.handlePopRoute();

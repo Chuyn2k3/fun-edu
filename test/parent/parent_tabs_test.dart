@@ -300,6 +300,10 @@ void main() {
       await _openTab(t, 'Cài đặt');
       await t.tap(find.text('Bo'));
       await settle(t);
+      // The lifetime card sits above: scroll down to it.
+      await t.scrollUntilVisible(find.text('Làm lại bài xếp cấp cho Bo'), 200,
+          scrollable: find.byWidgetPredicate((w) =>
+              w is Scrollable && w.axisDirection == AxisDirection.down).first);
       await t.tap(find.text('Làm lại bài xếp cấp cho Bo'));
       await settle(t);
       expect(await t.runAsync(() => LevelRepository(db, kidId: bo).isPlaced()),
@@ -311,6 +315,10 @@ void main() {
     testWidgets('privacy policy opens', (t) async {
       await _pumpParent(t);
       await _openTab(t, 'Cài đặt');
+      // The lifetime card sits above: scroll down to it.
+      await t.scrollUntilVisible(find.text('Chính sách quyền riêng tư'), 200,
+          scrollable: find.byWidgetPredicate((w) =>
+              w is Scrollable && w.axisDirection == AxisDirection.down).first);
       await t.tap(find.text('Chính sách quyền riêng tư'));
       await settle(t);
       expect(find.byType(PrivacyScreen), findsOneWidget);
@@ -326,6 +334,10 @@ void main() {
       await settle(t);
       await passGate(t);
       await _openTab(t, 'Cài đặt');
+      // The lifetime card sits above: scroll down to it.
+      await t.scrollUntilVisible(find.text('Xóa toàn bộ dữ liệu'), 200,
+          scrollable: find.byWidgetPredicate((w) =>
+              w is Scrollable && w.axisDirection == AxisDirection.down).first);
       await t.tap(find.text('Xóa toàn bộ dữ liệu'));
       await settle(t);
       TextButton confirm() => t.widget<TextButton>(find.widgetWithText(TextButton, 'Xóa hết'));

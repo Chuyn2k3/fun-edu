@@ -16,6 +16,7 @@ import '../../ui/theme/tokens.dart';
 import '../parent_unlock.dart';
 import '../widgets/race_friends_card.dart';
 import 'family_account_card.dart';
+import 'lifetime_card.dart';
 import 'parent_card.dart';
 import 'privacy_screen.dart';
 
@@ -187,6 +188,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               ),
             ),
           ],
+          const SizedBox(height: 12),
+          const LifetimeCard(),
           const SizedBox(height: 12),
           FamilyAccountCard(key: _accountKey),
           if (onlineEnabled) ...[
