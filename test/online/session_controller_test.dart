@@ -89,6 +89,7 @@ void main() {
     final body = jsonDecode(requests.first.body) as Map<String, dynamic>;
     expect(body['idToken'], 'apple-id-token');
     expect(body['authorizationCode'], 'apple-code');
+    expect(body['nonce'], 'raw-nonce');
     expect(body['deviceId'], isNotEmpty);
     expect(c.read(sessionProvider).value!.provider, 'apple');
   });

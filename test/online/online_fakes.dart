@@ -8,6 +8,7 @@ class FakeIds implements IdentityProviders {
   Object? googleError;
   String? apple = 'apple-id-token';
   String? appleCode = 'apple-code';
+  String appleNonce = 'raw-nonce';
   bool apple_ = true;
   int signOuts = 0;
 
@@ -20,7 +21,9 @@ class FakeIds implements IdentityProviders {
   }
   @override
   Future<AppleSignIn?> appleSignIn() async =>
-      apple == null ? null : (idToken: apple!, authorizationCode: appleCode);
+      apple == null
+          ? null
+          : (idToken: apple!, authorizationCode: appleCode, nonce: appleNonce);
   @override
   Future<void> signOut() async => signOuts++;
 }

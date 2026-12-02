@@ -63,11 +63,13 @@ class SessionController extends AsyncNotifier<StoredSession?> {
     final ids = ref.read(identityProvidersProvider);
     String? idToken;
     String? appleCode;
+    String? appleNonce;
     try {
       if (provider == 'apple') {
         final apple = await ids.appleSignIn();
         idToken = apple?.idToken;
         appleCode = apple?.authorizationCode;
+        appleNonce = apple?.nonce;
       } else {
         idToken = await ids.googleIdToken();
       }
@@ -94,6 +96,8 @@ class SessionController extends AsyncNotifier<StoredSession?> {
         'deviceId': deviceId,
         // Lets the server revoke Apple's access when the account is deleted.
         if (appleCode != null) 'authorizationCode': appleCode,
+        // The server checks it against the id token's nonce claim.
+        if (appleNonce != null) 'nonce': appleNonce,
       });
     } on ApiException catch (e) {
       throw e.status == 0

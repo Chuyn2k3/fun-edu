@@ -46,6 +46,8 @@ dependencies:
   google_sign_in: 6.2.1
   sign_in_with_apple: 6.1.3
   connectivity_plus: 6.1.1
+  # Was already in the lock as a transitive dependency; SHA-256 for the Apple nonce.
+  crypto: 3.0.8
 
 dev_dependencies:
   flutter_test:

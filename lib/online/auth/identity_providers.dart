@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -5,9 +9,19 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../online_config.dart';
 
-/// What Sign in with Apple gives: the id token, and a one-time code the
-/// server exchanges so that deleting the account can revoke Apple's access.
-typedef AppleSignIn = ({String idToken, String? authorizationCode});
+/// What Sign in with Apple gives: the id token, a one-time code the server
+/// exchanges so that deleting the account can revoke Apple's access, and the
+/// raw nonce whose SHA-256 Apple put in the id token (the server checks it,
+/// so a stolen id token alone cannot sign in).
+typedef AppleSignIn = ({String idToken, String? authorizationCode, String nonce});
+
+/// A fresh (raw, SHA-256 hex) nonce pair: Apple gets the hash, the server the
+/// raw value.
+(String, String) appleNoncePair(Random rng) {
+  final bytes = List<int>.generate(32, (_) => rng.nextInt(256));
+  final raw = base64Url.encode(bytes).replaceAll('=', '');
+  return (raw, sha256.convert(utf8.encode(raw)).toString());
+}
 
 /// The platform signed the parent in but gave no id token: the build lacks
 /// its client id (GOOGLE_SERVER_CLIENT_ID on Android, GIDClientID on iOS).
@@ -67,9 +81,11 @@ class PlatformIdentityProviders implements IdentityProviders {
 
   @override
   Future<AppleSignIn?> appleSignIn() async {
+    final (raw, hashed) = appleNoncePair(Random.secure());
     try {
       final cred = await SignInWithApple.getAppleIDCredential(
         scopes: const [AppleIDAuthorizationScopes.email],
+        nonce: hashed,
         webAuthenticationOptions: defaultTargetPlatform == TargetPlatform.android
             ? WebAuthenticationOptions(
                 clientId: _config.appleServiceId,
@@ -79,7 +95,11 @@ class PlatformIdentityProviders implements IdentityProviders {
       );
       final token = cred.identityToken;
       if (token == null) return null;
-      return (idToken: token, authorizationCode: cred.authorizationCode);
+      return (
+        idToken: token,
+        authorizationCode: cred.authorizationCode,
+        nonce: raw,
+      );
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) return null;
       rethrow;
