@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show StringExpressionOperators;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../billing/entitlement_sync.dart';
 import '../../data/app_database.dart';
 import '../api_client.dart';
 import '../device_id.dart';
@@ -112,8 +115,10 @@ class SessionController extends AsyncNotifier<StoredSession?> {
       throw const SignInException(SignInFailure.rejected, 'máy chủ trả thiếu token');
     }
     String? email;
+    Map<String, Object?>? me;
     try {
-      email = (await _api.get('/api/v1/me', accessToken: access))?['email'] as String?;
+      me = await _api.get('/api/v1/me', accessToken: access);
+      email = me?['email'] as String?;
     } on ApiException catch (_) {}
 
     final deviceMap = res?['device'] as Map<String, dynamic>?;
@@ -135,6 +140,8 @@ class SessionController extends AsyncNotifier<StoredSession?> {
     await _resetSyncState();
     await _store.write(session);
     state = AsyncData(session);
+    // Family unlock from /me, then purchases made before signing in.
+    unawaited(ref.read(entitlementSyncProvider).afterSignIn(me));
     return SignInResult(linked: linked, account: account);
   }
 
@@ -209,6 +216,7 @@ class SessionController extends AsyncNotifier<StoredSession?> {
   Future<void> _endLocally() async {
     await ref.read(identityProvidersProvider).signOut();
     await _store.clear();
+    await ref.read(entitlementSyncProvider).afterSignOut();
     await _resetSyncState();
     state = const AsyncData(null);
   }

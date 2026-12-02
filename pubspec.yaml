@@ -48,6 +48,8 @@ dependencies:
   connectivity_plus: 6.1.1
   # Was already in the lock as a transitive dependency; SHA-256 for the Apple nonce.
   crypto: 3.0.8
+  # Lifetime unlock (App Store / Google Play); last version for Flutter 3.24.
+  in_app_purchase: 3.2.3
 
 dev_dependencies:
   flutter_test:

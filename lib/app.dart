@@ -1,6 +1,7 @@
 import 'online/link/link_controller.dart';
 import 'online/online_config.dart';
 import 'online/sync/sync_engine.dart';
+import 'billing/purchase_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -108,6 +109,9 @@ class _AppState extends ConsumerState<App> {
     final placed = ref.watch(isPlacedProvider);
     final isRestoring = ref.watch(restoringProvider);
     final restorePending = ref.watch(restorePendingSettingProvider);
+    // The store and the lifetime unlock: listen from the start so purchases
+    // left open are finished; the server is only called once signed in.
+    ref.listen(billingStartupProvider, (_, __) {});
     // Load the voice setting before any screen can speak.
     final voice = ref.watch(voiceEnabledProvider);
     // Online sync runs only in a build with a server address, and only once a
