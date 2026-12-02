@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../explore/explore_flags.dart';
 import '../../progress/level_repository.dart';
+import '../../billing/free_tier.dart';
+import '../../billing/locked.dart';
 import '../../ui/assets.dart';
 import '../../ui/feedback/feedback.dart';
 import '../../ui/layout/form_factor.dart';
@@ -41,7 +43,10 @@ class ExploreHubScreen extends ConsumerWidget {
               final l => '${l + 1}/${island.levels.length}',
             },
             tablet: tablet,
-            onTap: () => context.push('/subject/${island.id}'),
+            // An island with no free level needs the lifetime unlock.
+            onTap: knownLocked(ref) && lastFreeLevel(island.id) < 0
+                ? () => sayLocked(ref)
+                : () => context.push('/subject/${island.id}'),
           )
         else
           _IslandCard(

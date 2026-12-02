@@ -9,6 +9,8 @@ import '../../progress/progress_repository.dart';
 import '../../billing/unlock_store.dart';
 import '../../stroke/glyph.dart';
 import '../../stroke/glyph_repository.dart';
+import '../../billing/free_tier.dart';
+import '../../billing/locked.dart';
 import '../dictation/dictation_pick.dart';
 import '../../ui/feedback/feedback.dart';
 import '../../ui/layout/form_factor.dart';
@@ -62,6 +64,7 @@ class _WritingMapScreenState extends ConsumerState<WritingMapScreen> {
   @override
   Widget build(BuildContext context) {
     final stats = ref.watch(writingStatsProvider).valueOrNull ?? const {};
+    final lockedKnown = knownLocked(ref);
     final canDictate =
         eligibleDictationIds(stats, unlocked: ref.watch(isUnlockedProvider))
                 .length >=
@@ -191,11 +194,18 @@ class _WritingMapScreenState extends ConsumerState<WritingMapScreen> {
                                 childCount: entry.value.length,
                                 (context, i) {
                                   final id = entry.value[i];
-                                  return _GlyphTile(
-                                    tablet: tablet,
-                                    label: byId[id]!.label,
-                                    mastered: stats[id]?.mastered ?? false,
-                                    onTap: () => _openPractice(id),
+                                  final locked = lockedKnown && !isGlyphFree(id);
+                                  return PaidLock(
+                                    locked: locked,
+                                    id: id,
+                                    child: _GlyphTile(
+                                      tablet: tablet,
+                                      label: byId[id]!.label,
+                                      mastered: stats[id]?.mastered ?? false,
+                                      onTap: locked
+                                          ? () => sayLocked(ref)
+                                          : () => _openPractice(id),
+                                    ),
                                   );
                                 },
                               ),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../learning/today_lesson_provider.dart';
 import '../../progress/level_repository.dart';
 import '../../progress/progress_repository.dart';
+import '../../billing/locked.dart';
 import '../../ui/feedback/feedback.dart';
 import '../../ui/layout/form_factor.dart';
 import '../../ui/layout/scale_down_to_fit.dart';
@@ -42,6 +43,7 @@ class _VietnameseMapScreenState extends ConsumerState<VietnameseMapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    bool paid(int i) => isPaidLocked(ref, 'tieng-viet', i);
     final level = ref.watch(vietnameseLevelIndexProvider);
     // Null until loaded: tiles show neutral (no lock, no tick, no tap)
     // rather than claiming level 1 is current.
@@ -130,14 +132,20 @@ class _VietnameseMapScreenState extends ConsumerState<VietnameseMapScreen> {
                                           (tileW / tileH).clamp(0.5, 4.0),
                                     ),
                                     itemCount: vietnameseLevels.length,
-                                    itemBuilder: (context, i) => _LevelTile(
+                                    itemBuilder: (context, i) => PaidLock(
+                                      locked: paid(i),
+                                      id: '$i',
+                                      child: _LevelTile(
                                       index: i,
                                       level: vietnameseLevels[i],
                                       current: current,
                                       tablet: true,
-                                      onTap: current != null && i <= current
-                                          ? () => _openPractice(i)
-                                          : null,
+                                      onTap: paid(i)
+                                          ? () => sayLocked(ref)
+                                          : current != null && i <= current
+                                              ? () => _openPractice(i)
+                                              : null,
+                                    ),
                                     ),
                                   );
                                 },
@@ -148,14 +156,20 @@ class _VietnameseMapScreenState extends ConsumerState<VietnameseMapScreen> {
                                 itemCount: vietnameseLevels.length,
                                 separatorBuilder: (_, __) =>
                                     const SizedBox(height: 12),
-                                itemBuilder: (context, i) => _LevelTile(
+                                itemBuilder: (context, i) => PaidLock(
+                                  locked: paid(i),
+                                  id: '$i',
+                                  child: _LevelTile(
                                   index: i,
                                   level: vietnameseLevels[i],
                                   current: current,
                                   tablet: false,
-                                  onTap: current != null && i <= current
-                                      ? () => _openPractice(i)
-                                      : null,
+                                  onTap: paid(i)
+                                      ? () => sayLocked(ref)
+                                      : current != null && i <= current
+                                          ? () => _openPractice(i)
+                                          : null,
+                                ),
                                 ),
                               ),
                   ),

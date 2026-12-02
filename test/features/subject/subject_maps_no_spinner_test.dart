@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/features/subject/english_map_screen.dart';
 import 'package:funedu/features/subject/math_map_screen.dart';
 import 'package:funedu/features/subject/vietnamese_map_screen.dart';
@@ -22,6 +23,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          // Feature tests run on an unlocked app (billing has its own tests).
+          unlockKnownProvider.overrideWithValue(true),
           mathLevelIndexProvider.overrideWith((ref) => completer.future),
         ],
         child: const MaterialApp(home: MathMapScreen()),
@@ -48,6 +51,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          // Feature tests run on an unlocked app (billing has its own tests).
+          unlockKnownProvider.overrideWithValue(true),
           vietnameseLevelIndexProvider.overrideWith((ref) => completer.future),
         ],
         child: const MaterialApp(home: VietnameseMapScreen()),
@@ -74,6 +79,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          // Feature tests run on an unlocked app (billing has its own tests).
+          unlockKnownProvider.overrideWithValue(true),
           englishLevelIndexProvider.overrideWith((ref) => completer.future),
         ],
         child: const MaterialApp(home: EnglishMapScreen()),
@@ -100,6 +107,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          // Feature tests run on an unlocked app (billing has its own tests).
+          unlockKnownProvider.overrideWithValue(true),
           glyphProvider('a').overrideWith((ref) => completer.future),
         ],
         child: const MaterialApp(home: PracticeScreen('a')),

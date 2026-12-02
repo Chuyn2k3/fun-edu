@@ -76,6 +76,7 @@ Future<AppDatabase> _pump(
       overrides: [
         // Feature tests run on an unlocked app (billing has its own tests).
         isUnlockedProvider.overrideWithValue(true),
+        unlockKnownProvider.overrideWithValue(true),
         databaseProvider.overrideWithValue(db),
         currentKidIdProvider.overrideWith((ref) async => 1),
         if (repo != null)

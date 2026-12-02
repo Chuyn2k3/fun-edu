@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../english/english_level.dart';
 import '../../progress/level_repository.dart';
 import '../../progress/progress_repository.dart';
+import '../../billing/locked.dart';
 import '../../ui/feedback/feedback.dart';
 import '../../ui/layout/form_factor.dart';
 import '../../ui/layout/scale_down_to_fit.dart';
@@ -40,6 +41,7 @@ class _EnglishMapScreenState extends ConsumerState<EnglishMapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    bool paid(int i) => isPaidLocked(ref, 'tieng-anh', i);
     final level = ref.watch(englishLevelIndexProvider);
     // Null until loaded: tiles show neutral (no lock, no tick, no tap)
     // rather than claiming level 1 is current.
@@ -128,14 +130,20 @@ class _EnglishMapScreenState extends ConsumerState<EnglishMapScreen> {
                                           (tileW / tileH).clamp(0.5, 4.0),
                                     ),
                                     itemCount: englishLevels.length,
-                                    itemBuilder: (context, i) => _LevelTile(
+                                    itemBuilder: (context, i) => PaidLock(
+                                      locked: paid(i),
+                                      id: '$i',
+                                      child: _LevelTile(
                                       index: i,
                                       level: englishLevels[i],
                                       current: current,
                                       tablet: true,
-                                      onTap: current != null && i <= current
-                                          ? () => _openPractice(i)
-                                          : null,
+                                      onTap: paid(i)
+                                          ? () => sayLocked(ref)
+                                          : current != null && i <= current
+                                              ? () => _openPractice(i)
+                                              : null,
+                                    ),
                                     ),
                                   );
                                 },
@@ -146,14 +154,20 @@ class _EnglishMapScreenState extends ConsumerState<EnglishMapScreen> {
                                 itemCount: englishLevels.length,
                                 separatorBuilder: (_, __) =>
                                     const SizedBox(height: 12),
-                                itemBuilder: (context, i) => _LevelTile(
+                                itemBuilder: (context, i) => PaidLock(
+                                  locked: paid(i),
+                                  id: '$i',
+                                  child: _LevelTile(
                                   index: i,
                                   level: englishLevels[i],
                                   current: current,
                                   tablet: false,
-                                  onTap: current != null && i <= current
-                                      ? () => _openPractice(i)
-                                      : null,
+                                  onTap: paid(i)
+                                      ? () => sayLocked(ref)
+                                      : current != null && i <= current
+                                          ? () => _openPractice(i)
+                                          : null,
+                                ),
                                 ),
                               ),
                   ),

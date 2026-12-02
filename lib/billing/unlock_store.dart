@@ -115,6 +115,11 @@ class UnlockController extends AsyncNotifier<UnlockState> {
 final unlockProvider =
     AsyncNotifierProvider<UnlockController, UnlockState>(UnlockController.new);
 
-/// True once unlocked; false while loading (locked is the safe default).
-final isUnlockedProvider = Provider<bool>(
-    (ref) => ref.watch(unlockProvider).valueOrNull?.unlocked ?? false);
+/// Whether the lifetime unlock is on; null while it is still being read.
+final unlockKnownProvider =
+    Provider<bool?>((ref) => ref.watch(unlockProvider).valueOrNull?.unlocked);
+
+/// True once unlocked; false while loading (lessons stay in the free part
+/// until the unlock is known).
+final isUnlockedProvider =
+    Provider<bool>((ref) => ref.watch(unlockKnownProvider) ?? false);

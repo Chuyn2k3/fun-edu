@@ -8,6 +8,7 @@ import '../../explore/explore_island.dart';
 import '../../explore/geography_level.dart';
 import '../../progress/level_repository.dart';
 import '../../progress/progress_repository.dart';
+import '../../billing/locked.dart';
 import '../../ui/feedback/feedback.dart';
 import '../../ui/layout/form_factor.dart';
 import '../../ui/layout/scale_down_to_fit.dart';
@@ -51,6 +52,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    bool paid(int i) => isPaidLocked(ref, widget.island.id, i);
     final level = ref.watch(exploreLevelIndexProvider(widget.island.id));
     final levels = widget.island.levels;
     final subject = widget.island.subject;
@@ -150,16 +152,22 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                                           (tileW / tileH).clamp(0.5, 4.0),
                                     ),
                                     itemCount: levels.length,
-                                    itemBuilder: (context, i) => _LevelTile(
+                                    itemBuilder: (context, i) => PaidLock(
+                                      locked: paid(i),
+                                      id: '$i',
+                                      child: _LevelTile(
                                       key: ValueKey('geo-level-$i'),
                                       subject: subject,
                                       index: i,
                                       level: levels[i],
                                       current: current,
                                       tablet: true,
-                                      onTap: current != null && i <= current
-                                          ? () => _openPractice(i)
-                                          : null,
+                                      onTap: paid(i)
+                                          ? () => sayLocked(ref)
+                                          : current != null && i <= current
+                                              ? () => _openPractice(i)
+                                              : null,
+                                    ),
                                     ),
                                   );
                                 },
@@ -170,16 +178,22 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                                 itemCount: levels.length,
                                 separatorBuilder: (_, __) =>
                                     const SizedBox(height: 12),
-                                itemBuilder: (context, i) => _LevelTile(
+                                itemBuilder: (context, i) => PaidLock(
+                                  locked: paid(i),
+                                  id: '$i',
+                                  child: _LevelTile(
                                       key: ValueKey('geo-level-$i'),
                                       subject: subject,
                                   index: i,
                                   level: levels[i],
                                   current: current,
                                   tablet: false,
-                                  onTap: current != null && i <= current
-                                      ? () => _openPractice(i)
-                                      : null,
+                                  onTap: paid(i)
+                                      ? () => sayLocked(ref)
+                                      : current != null && i <= current
+                                          ? () => _openPractice(i)
+                                          : null,
+                                ),
                                 ),
                               ),
                   ),

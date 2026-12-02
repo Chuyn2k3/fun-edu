@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/data/app_database.dart';
 import 'package:funedu/profile/kid_repository.dart';
 import 'package:funedu/features/home/home_screen.dart';
@@ -71,6 +72,8 @@ Future<(AppDatabase, List<String>)> _pump(
   await t.pumpWidget(
     ProviderScope(
       overrides: [
+          // Feature tests run on an unlocked app (billing has its own tests).
+          unlockKnownProvider.overrideWithValue(true),
         databaseProvider.overrideWithValue(db),
         currentKidIdProvider.overrideWith((ref) async => 1)
       ],
@@ -127,6 +130,8 @@ void main() {
     await t.pumpWidget(
       ProviderScope(
         overrides: [
+          // Feature tests run on an unlocked app (billing has its own tests).
+          unlockKnownProvider.overrideWithValue(true),
           mathLevelIndexProvider.overrideWith((ref) => Completer<int>().future),
         ],
         child: MaterialApp.router(routerConfig: router),
@@ -167,6 +172,8 @@ void main() {
     await t.pumpWidget(
       ProviderScope(
         overrides: [
+          // Feature tests run on an unlocked app (billing has its own tests).
+          unlockKnownProvider.overrideWithValue(true),
           homeSummaryProvider.overrideWith(
             (ref) async => const HomeSummary(
               totalStars: 0,
