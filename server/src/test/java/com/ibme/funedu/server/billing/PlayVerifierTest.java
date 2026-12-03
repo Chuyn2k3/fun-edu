@@ -18,6 +18,7 @@ class PlayVerifierTest {
 
     HttpServer server;
     final AtomicReference<String> purchaseJson = new AtomicReference<>();
+    final java.util.concurrent.atomic.AtomicInteger purchaseStatus = new java.util.concurrent.atomic.AtomicInteger(0);
     final AtomicReference<String> seenAuth = new AtomicReference<>();
     final AtomicReference<String> seenPath = new AtomicReference<>();
     String base;
@@ -39,7 +40,8 @@ class PlayVerifierTest {
             String body = purchaseJson.get();
             byte[] b = (body == null ? "{\"error\":{}}" : body).getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().add("Content-Type", "application/json");
-            ex.sendResponseHeaders(body == null ? 410 : 200, b.length);
+            int status = purchaseStatus.get() != 0 ? purchaseStatus.get() : (body == null ? 410 : 200);
+            ex.sendResponseHeaders(status, b.length);
             ex.getResponseBody().write(b);
             ex.close();
         });
@@ -94,5 +96,23 @@ class PlayVerifierTest {
     void withoutAServiceAccountItIsNotConfigured() {
         var v = new PlayVerifier(new BillingProperties.Play(null, "com.ibme.funedu", base));
         assertThatThrownBy(() -> v.verify(req("tok"))).isInstanceOf(StoreNotConfiguredException.class);
+    }
+
+    @Test
+    void googleRefusingOurAccountOrLimitingUsIsNotAnInvalidPurchase() {
+        for (int status : new int[] {401, 403, 429, 500, 503}) {
+            purchaseStatus.set(status);
+            assertThatThrownBy(() -> verifier().verify(req("tok-abc")))
+                    .as("status " + status)
+                    .isInstanceOf(StoreUnavailableException.class);
+        }
+    }
+
+    @Test
+    void anUnknownOrBadTokenIsInvalid() {
+        for (int status : new int[] {400, 404, 410}) {
+            purchaseStatus.set(status);
+            assertThat(verifier().verify(req("tok-abc"))).as("status " + status).isEmpty();
+        }
     }
 }

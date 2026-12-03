@@ -148,4 +148,42 @@ class AppStoreVerifierTest {
     void notConfiguredWithoutAKey() {
         assertThat(verifier.configured()).isFalse();
     }
+
+    /** The App Store Server API answering [status] for every transaction. */
+    static AppStoreVerifier againstServer(int status) throws Exception {
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/inApps", ex -> {
+            byte[] b = "{}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(status, b.length);
+            ex.getResponseBody().write(b);
+            ex.close();
+        });
+        server.start();
+        String pem = "-----BEGIN PRIVATE KEY-----\n"
+                + java.util.Base64.getEncoder().encodeToString(ec().getPrivate().getEncoded())
+                + "\n-----END PRIVATE KEY-----";
+        return new AppStoreVerifier(new BillingProperties.AppStore("issuer", "KEY1", pem, "com.ibme.funedu", "sandbox",
+                "http://127.0.0.1:" + server.getAddress().getPort()), List.of(ROOT.cert()));
+    }
+
+    static PurchaseRequest req() {
+        return new PurchaseRequest("ios", "funedu_unlock_lifetime", "2000000001", null, null);
+    }
+
+    @Test
+    void appleRefusingOurKeyOrLimitingUsIsNotAnInvalidPurchase() throws Exception {
+        for (int status : new int[] {401, 403, 429, 500, 503}) {
+            var v = againstServer(status);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> v.verify(req()))
+                    .as("status " + status)
+                    .isInstanceOf(StoreUnavailableException.class);
+        }
+    }
+
+    @Test
+    void anUnknownTransactionIsInvalid() throws Exception {
+        for (int status : new int[] {400, 404}) {
+            assertThat(againstServer(status).verify(req())).as("status " + status).isEmpty();
+        }
+    }
 }

@@ -56,6 +56,10 @@ public class PlayVerifier implements StoreVerifier {
                     .retrieve()
                     .body(JsonNode.class);
         } catch (HttpClientErrorException e) {
+            if (!StoreErrors.meansInvalid(e.getStatusCode().value())) {
+                // Service account not granted (401/403) or rate limited (429).
+                throw new StoreUnavailableException(e);
+            }
             return Optional.empty();
         } catch (RestClientException e) {
             throw new StoreUnavailableException(e);

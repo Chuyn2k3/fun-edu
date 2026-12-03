@@ -84,8 +84,10 @@ public class AppStoreVerifier implements StoreVerifier {
                     .retrieve()
                     .body(JsonNode.class);
         } catch (HttpClientErrorException e) {
-            if (e.getStatusCode().value() == 401) {
-                log.warn("App Store Server API refused our key");
+            if (!StoreErrors.meansInvalid(e.getStatusCode().value())) {
+                // Our key refused (401/403) or rate limited (429): not the
+                // purchase's fault; the app keeps it and sends it again.
+                log.warn("App Store Server API answered {}", e.getStatusCode().value());
                 throw new StoreUnavailableException(e);
             }
             return Optional.empty();
