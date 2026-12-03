@@ -147,7 +147,9 @@ void main() {
   }
 
   test('home total counts ready islands only', () async {
-    final c = await container(const []);
+    final c = await container([
+      exploreReadyProvider.overrideWith((ref, id) => id == 'dia-ly'),
+    ]);
     final s = await c.read(homeSummaryProvider.future);
     expect((s.exploreDone, s.exploreTotal), (4, 9));
   });

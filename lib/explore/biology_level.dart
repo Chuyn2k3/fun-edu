@@ -262,8 +262,8 @@ final List<GeographyLevel> biologyLevels = [
   ),
 ];
 
-/// Not open to kids until its copy is approved and its real pictures are
-/// in: then set [ExploreIsland.ready] to true.
+/// Open to kids. Some pictures are still placeholders until their real art
+/// is in (see docs/PROJECT_STATE.md).
 final biologyIsland = ExploreIsland(
   id: 'sinh-hoc',
   prefix: 'bio',
@@ -272,5 +272,5 @@ final biologyIsland = ExploreIsland(
   subject: Subject.sinhHoc,
   islandImage: AppImages.islandSinhHoc,
   levels: biologyLevels,
-  ready: false,
+  ready: true,
 );

@@ -64,7 +64,7 @@ Future<void> _pumpParent(WidgetTester t,
     {Size? size,
     bool unlocked = false,
     bool explore = false,
-    bool biologyReady = false}) async {
+    bool? biologyReady}) async {
   setSize(t, size?.width ?? 375, size?.height ?? 667);
   final router = GoRouter(routes: [
     GoRoute(path: '/', builder: (_, __) => const Text('trang chủ')),
@@ -74,7 +74,9 @@ Future<void> _pumpParent(WidgetTester t,
     overrides: [
       ..._overrides(),
       exploreIslandEnabledProvider.overrideWithValue(explore),
-      if (biologyReady) ...[
+      if (biologyReady == false)
+        exploreReadyProvider.overrideWith((ref, id) => id != 'sinh-hoc'),
+      if (biologyReady == true) ...[
         exploreReadyProvider.overrideWith((ref, id) => true),
         exploreIslandsProvider.overrideWithValue([
           geographyIsland,
@@ -265,8 +267,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Địa lý'), 200,
         scrollable: _progressScroll);
     expect(find.text('Đang học: Cảnh vật quanh em'), findsOneWidget);
-    // Vietnamese and English are at 1/9 too.
-    expect(find.text('1/9'), findsNWidgets(3));
+    // Vietnamese, English and Sinh học are at 1/9 too.
+    expect(find.text('1/9'), findsNWidgets(4));
   });
 
   testWidgets('geography level past the ladder reads 9/9', (tester) async {
@@ -278,7 +280,8 @@ void main() {
   });
 
   testWidgets('no biology card while biology is not ready', (tester) async {
-    await _pumpParent(tester, unlocked: true, explore: true);
+    await _pumpParent(tester,
+        unlocked: true, explore: true, biologyReady: false);
     await tester.scrollUntilVisible(find.text('Địa lý'), 200,
         scrollable: _progressScroll);
     expect(find.text('Sinh học'), findsNothing);

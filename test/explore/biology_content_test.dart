@@ -78,11 +78,11 @@ void main() {
         contains('ca-rot'));
   });
 
-  test('biology island waits for approval', () {
+  test('biology island is open', () {
     expect(biologyIsland.id, 'sinh-hoc');
     expect(biologyIsland.prefix, 'bio');
     expect(biologyIsland.mapTitle, 'Khám phá sự sống');
-    expect(biologyIsland.ready, isFalse);
+    expect(biologyIsland.ready, isTrue);
     expect(exploreIslands.map((i) => i.id), ['dia-ly', 'sinh-hoc']);
   });
 
