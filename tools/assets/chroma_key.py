@@ -12,7 +12,7 @@ Usage: python3 chroma_key.py <image> <config.json> <out_dir>
 
 Config: {"items": [{"name": "badge-pilot", "box": [l, t, r, b],
                     "mode": "chroma"|"solid", "key_dist": 90, "trim_shadow": false|"run"|"band",
-                    "min_hole": 40}],
+                    "min_hole": 40, "green_margin": 100}],
          "export_widths": [w1x, w2x, w3x]}
 """
 from __future__ import annotations
@@ -120,18 +120,29 @@ def _finish(rgb: np.ndarray, is_bg: np.ndarray, despill_ref, pad: int) -> Image.
 
 def chroma_cutout(img: Image.Image, box: tuple, pad: int = 0,
                   key_dist: int = KEY_DIST,
-                  min_hole: int | None = None) -> Image.Image:
+                  min_hole: int | None = None,
+                  green_margin: int | None = None) -> Image.Image:
     """Transparent-background cutout of `box` from a flat-colour background.
 
     Background seen through the object (inside a ring or a swirl) is removed
     when the enclosed patch has at least `min_hole` pixels; the default is
     max(200, area / 2500), so small green details of the art survive. Lower
     it per item when a small enclosed patch of key is left behind.
+
+    `green_margin` (per item, off by default): also count as key the pixels
+    whose green exceeds both red and blue by more than it. Catches a deep
+    green cast shadow on a light lime key (a different hue ratio than the
+    key, so the shadow test above misses it) while pastel clay greens, whose
+    green leads by much less, stay. Only background connected to the edge
+    (or a big enclosed hole) is removed, as for the key itself.
     """
     rgb = np.asarray(img.crop(box).convert("RGB")).astype(float)
     bg = _corner_colour(rgb)
     dist = np.abs(rgb - bg).sum(axis=2)
     cand = dist < key_dist
+    if green_margin is not None:
+        lead = rgb[:, :, 1] - np.maximum(rgb[:, :, 0], rgb[:, :, 2])
+        cand |= (lead > green_margin) & (rgb[:, :, 1] > 80)
     if bg.max() - bg.min() > 100:
         # Strongly coloured key: its shadow is the same hue, only darker.
         g = np.maximum(rgb[:, :, 1], 1.0)
@@ -306,6 +317,10 @@ def run(image_path: Path, config_path: Path, out_dir: Path) -> None:
             if mode != "chroma" or not (isinstance(item["min_hole"], int) and item["min_hole"] > 0):
                 _fail(f"item '{name}': min_hole must be a positive integer (chroma mode)")
             kw["min_hole"] = item["min_hole"]
+        if "green_margin" in item:
+            if mode != "chroma" or not (isinstance(item["green_margin"], int) and item["green_margin"] > 0):
+                _fail(f"item '{name}': green_margin must be a positive integer (chroma mode)")
+            kw["green_margin"] = item["green_margin"]
         fn = chroma_cutout if mode == "chroma" else solid_cutout
         try:
             cut = fn(sheet, tuple(box), pad=0, **kw)

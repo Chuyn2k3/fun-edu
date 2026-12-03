@@ -2,11 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'explore_island.dart';
 
-/// Shows the explore island (home card, parent progress card). Off until the
-/// owner approves all geography copy and the real pictures replace the
-/// placeholders; build with `--dart-define=EXPLORE_ISLAND=true` to try it.
+/// Shows the explore island (home card, parent progress card). On since the
+/// real geography pictures arrived (2026-12-03); build with
+/// `--dart-define=EXPLORE_ISLAND=false` to hide it. Each island still opens
+/// only when `ready` (Sinh học waits for its pictures).
 const bool kExploreIslandEnabled =
-    bool.fromEnvironment('EXPLORE_ISLAND', defaultValue: false);
+    bool.fromEnvironment('EXPLORE_ISLAND', defaultValue: true);
 
 /// [kExploreIslandEnabled] as a provider so tests can switch it.
 final exploreIslandEnabledProvider =

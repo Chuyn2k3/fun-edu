@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:funedu/data/app_database.dart';
-import 'package:funedu/explore/explore_flags.dart';
 import 'package:funedu/features/game/fuel/fuel_screen.dart';
 import 'package:funedu/features/game/game_hub_screen.dart';
 import 'package:funedu/game/data/game_repository.dart';
@@ -76,7 +75,7 @@ void main() {
           (t) async {
         await bootGame(t,
             size: size,
-            extra: [exploreIslandEnabledProvider.overrideWithValue(on)]);
+            explore: on);
         await _openHub(t);
         expect(t.takeException(), isNull);
         expect(find.byKey(_card), findsOneWidget);
@@ -89,7 +88,7 @@ void main() {
         (t) async {
       await bootGame(t,
           size: size,
-          extra: [exploreIslandEnabledProvider.overrideWithValue(true)]);
+          explore: true);
       await _openHub(t);
       expect(t.getSize(find.byKey(const ValueKey('hub-race-card'))).height,
           greaterThanOrEqualTo(280));

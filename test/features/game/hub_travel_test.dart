@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:funedu/data/app_database.dart';
-import 'package:funedu/explore/explore_flags.dart';
 import 'package:funedu/features/game/game_hub_screen.dart';
 import 'package:funedu/game/travel/trip_progress.dart';
 import 'package:funedu/router.dart';
@@ -21,7 +20,6 @@ Future<void> _openHub(WidgetTester t) async {
   expect(find.byType(GameHubScreen), findsOneWidget);
 }
 
-final _on = [exploreIslandEnabledProvider.overrideWithValue(true)];
 
 String _path() => appRouter.routerDelegate.currentConfiguration.uri.path;
 
@@ -47,7 +45,7 @@ void main() {
 
   testWidgets('switch on: the travel card shows postcards and opens the game',
       (t) async {
-    await bootGame(t, extra: _on, seed: (db, kid) => _seed(db, kid, step: 9, shown: 9));
+    await bootGame(t, explore: true, seed: (db, kid) => _seed(db, kid, step: 9, shown: 9));
     await _openHub(t);
     expect(find.text('2/30 bưu thiếp'), findsOneWidget);
     expect(find.byKey(const ValueKey('hub-race')), findsOneWidget);
@@ -58,7 +56,7 @@ void main() {
   });
 
   testWidgets('switch on: the postcard book opens from the hub', (t) async {
-    await bootGame(t, extra: _on, seed: (db, kid) => _seed(db, kid, step: 9, shown: 9));
+    await bootGame(t, explore: true, seed: (db, kid) => _seed(db, kid, step: 9, shown: 9));
     await _openHub(t);
     await _reveal(t, find.byKey(const ValueKey('hub-postcards')));
     await pumpReal(t);
@@ -69,7 +67,7 @@ void main() {
   });
 
   testWidgets('postcards from another device light up the book', (t) async {
-    await bootGame(t, extra: _on, seed: (db, kid) => _seed(db, kid, step: 9, shown: 4));
+    await bootGame(t, explore: true, seed: (db, kid) => _seed(db, kid, step: 9, shown: 4));
     await _openHub(t);
     await _reveal(t, find.byKey(const ValueKey('hub-postcards')));
     await pumpReal(t);
@@ -86,7 +84,7 @@ void main() {
     testWidgets('switch on: hub lays out at $size, text x$scale', (t) async {
       t.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-      await bootGame(t, size: size, extra: _on);
+      await bootGame(t, size: size, explore: true);
       await _openHub(t);
       expect(t.takeException(), isNull);
       expect(find.byKey(const ValueKey('hub-travel')), findsOneWidget);

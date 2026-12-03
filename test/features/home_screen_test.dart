@@ -78,7 +78,10 @@ Widget _app(
   );
 }
 
-List<Override> _fakes() => [
+/// [explore]: the explore island switch (on in the app since 2026-12-03);
+/// these layout tests state it instead of relying on the default.
+List<Override> _fakes({bool explore = false}) => [
+      exploreIslandEnabledProvider.overrideWithValue(explore),
       kidsProvider.overrideWith(
         (ref) async => [
           KidProfile(
@@ -121,8 +124,7 @@ void _setSize(WidgetTester tester, double w, double h) {
 }
 
 List<Override> _exploreOn({int done = 4, int total = 9}) => [
-      ..._fakes(),
-      exploreIslandEnabledProvider.overrideWithValue(true),
+      ..._fakes(explore: true),
       homeSummaryProvider.overrideWith(
         (ref) async => HomeSummary(
           totalStars: 12,
@@ -576,12 +578,15 @@ void tabletLayoutTests() {
     Size(744, 1133),
     Size(960, 600),
   ]) {
-    testWidgets('tablet: no overflow at $size', (tester) async {
-      _setSize(tester, size.width, size.height);
-      await tester.pumpWidget(_app(_fakes(), []));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
+    for (final explore in [false, true]) {
+      testWidgets('tablet: no overflow at $size, explore ${explore ? 'on' : 'off'}',
+          (tester) async {
+        _setSize(tester, size.width, size.height);
+        await tester.pumpWidget(_app(_fakes(explore: explore), []));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 
   // Larger system text on top of the tablet x1.2 must not overflow.

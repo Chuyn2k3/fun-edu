@@ -73,7 +73,7 @@ Future<void> _pumpParent(WidgetTester t,
   await t.pumpWidget(ProviderScope(
     overrides: [
       ..._overrides(),
-      if (explore) exploreIslandEnabledProvider.overrideWithValue(true),
+      exploreIslandEnabledProvider.overrideWithValue(explore),
       if (biologyReady) ...[
         exploreReadyProvider.overrideWith((ref, id) => true),
         exploreIslandsProvider.overrideWithValue([

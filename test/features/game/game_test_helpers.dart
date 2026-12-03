@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:funedu/explore/explore_flags.dart';
 import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/app.dart';
 import 'package:funedu/data/app_database.dart';
@@ -44,6 +45,8 @@ Future<GameHarness> bootGame(
   int randomSeed = 7,
   bool reduceMotion = true,
   List<Override> extra = const [],
+  /// The explore island switch (on in the app); hub tests state it.
+  bool explore = false,
 }) async {
   setSize(t, size.width, size.height);
   t.platformDispatcher.accessibilityFeaturesTestValue =
@@ -68,6 +71,7 @@ Future<GameHarness> bootGame(
         databaseProvider.overrideWithValue(db),
         speakerProvider.overrideWithValue(speaker),
         raceRandomProvider.overrideWith((ref) => Random(randomSeed)),
+        exploreIslandEnabledProvider.overrideWithValue(explore),
         ...extra,
       ],
       child: const App(),

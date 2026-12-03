@@ -108,3 +108,23 @@ def test_min_hole_from_config(tmp_path):
     subprocess.run([sys.executable, str(SCRIPT), str(src), str(cfg), str(tmp_path)], check=True)
     out = Image.open(tmp_path / "3.0x" / "ring.png")
     assert out.getpixel((out.width // 2, out.height // 2))[3] < 40
+
+
+def _lime_scene():
+    """Lime key, a deep-green cast shadow touching the edge, a pastel clay disc."""
+    img = Image.new("RGB", (200, 200), (75, 243, 70))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 120, 90, 199], fill=(20, 159, 30))     # shadow on the key
+    d.ellipse([50, 40, 170, 160], fill=(150, 200, 110))   # clay base, green-ish
+    return img
+
+
+def test_green_margin_removes_a_deep_green_shadow_on_a_lime_key():
+    # The cutout is cropped to what is left: the shadow reaches x = 0 and
+    # y = 199, the disc spans x 50–170, y 40–160.
+    plain = chroma_cutout(_lime_scene(), (0, 0, 200, 200))
+    assert plain.width > 160                 # the shadow stays by default
+    cut = chroma_cutout(_lime_scene(), (0, 0, 200, 200), green_margin=100)
+    assert cut.width <= 130 and cut.height <= 130      # shadow gone
+    w, h = cut.size
+    assert cut.getpixel((w // 2, h // 2))[3] > 220      # clay base kept
