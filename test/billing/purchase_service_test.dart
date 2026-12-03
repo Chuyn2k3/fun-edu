@@ -15,12 +15,15 @@ import 'package:funedu/online/auth/token_store.dart';
 import 'package:funedu/online/online_config.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:in_app_purchase/in_app_purchase.dart' show PurchaseStatus;
 
 import '../online/online_fakes.dart';
 
 class FakeGateway implements StoreGateway {
   final controller = StreamController<List<StorePurchase>>.broadcast();
   bool available = true;
+  @override
+  bool restoreOnStart = false;
   final completed = <StorePurchase>[];
   final bought = <String>[];
   int restores = 0;
@@ -233,5 +236,40 @@ void main() {
     await c.read(billingStartupProvider.future);
     expect(requests, isEmpty);
     expect(gateway.controller.hasListener, isTrue);
+  });
+
+  test('Android: a purchase not paid yet is pending, even when "restored"', () {
+    expect(storeStatus(PurchaseStatus.restored, androidPaid: false),
+        StorePurchaseStatus.pending);
+    expect(storeStatus(PurchaseStatus.purchased, androidPaid: false),
+        StorePurchaseStatus.pending);
+    expect(storeStatus(PurchaseStatus.restored, androidPaid: true),
+        StorePurchaseStatus.restored);
+    expect(storeStatus(PurchaseStatus.purchased), StorePurchaseStatus.purchased);
+    expect(storeStatus(PurchaseStatus.canceled, androidPaid: false),
+        StorePurchaseStatus.canceled);
+  });
+
+  test('a pending purchase neither unlocks nor completes', () async {
+    final c = container();
+    await c.read(purchaseServiceProvider).start();
+    gateway.controller.add([_ios(StorePurchaseStatus.pending)]);
+    await settle();
+    expect((await UnlockStore(db).read()).unlocked, isFalse);
+    expect(gateway.completed, isEmpty);
+  });
+
+  test('Android start: asks the store again quietly for missed purchases',
+      () async {
+    gateway.restoreOnStart = true;
+    final c = container();
+    await c.read(billingStartupProvider.future);
+    expect(gateway.restores, 1);
+  });
+
+  test('iOS start: no restore (it could ask for a sign-in)', () async {
+    final c = container();
+    await c.read(billingStartupProvider.future);
+    expect(gateway.restores, 0);
   });
 }

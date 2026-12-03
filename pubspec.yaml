@@ -50,6 +50,8 @@ dependencies:
   crypto: 3.0.8
   # Lifetime unlock (App Store / Google Play); last version for Flutter 3.24.
   in_app_purchase: 3.2.3
+  # Same version as in the lock; read Google Play's own purchase state.
+  in_app_purchase_android: 0.4.0
 
 dev_dependencies:
   flutter_test:

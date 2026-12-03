@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../game/engine/race_levels.dart';
 import '../../game/data/badges.dart';
 import '../../game/data/game_repository.dart';
 import '../../game/engine/chip_pacer.dart';
@@ -287,8 +288,9 @@ class RaceController extends AutoDisposeNotifier<RaceState> {
     final repo = await ref.read(gameRepositoryProvider.future);
     final levels = await ref.read(levelRepositoryProvider.future);
     final progress = await ref.read(progressRepositoryProvider.future);
-    final mathLevel = await levels.effectiveLevelOf('toan');
-    final writingStart = await levels.effectiveLevelOf('viet');
+    final played = await playedRaceLevels(levels);
+    final mathLevel = played.math;
+    final writingStart = played.writingStart;
     final stats = await progress.glyphStats();
     final speech = <String, String>{};
     if (subject == RaceSubject.tiengViet) {

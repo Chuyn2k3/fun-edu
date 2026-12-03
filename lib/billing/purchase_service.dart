@@ -4,6 +4,10 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart'
+    show PurchaseStateWrapper;
+import 'package:in_app_purchase_android/in_app_purchase_android.dart'
+    show GooglePlayPurchaseDetails;
 
 import 'entitlement_sync.dart';
 import 'free_tier.dart';
@@ -52,8 +56,30 @@ class StorePurchase {
       };
 }
 
+/// The status to act on. Google Play reports a purchase still waiting for
+/// payment (cash, slow methods) as purchased/restored too: [androidPaid]
+/// false makes it pending — no unlock, no acknowledge.
+StorePurchaseStatus storeStatus(PurchaseStatus s, {bool? androidPaid}) {
+  final mapped = switch (s) {
+    PurchaseStatus.pending => StorePurchaseStatus.pending,
+    PurchaseStatus.purchased => StorePurchaseStatus.purchased,
+    PurchaseStatus.restored => StorePurchaseStatus.restored,
+    PurchaseStatus.canceled => StorePurchaseStatus.canceled,
+    PurchaseStatus.error => StorePurchaseStatus.error,
+  };
+  final paidState = mapped == StorePurchaseStatus.purchased ||
+      mapped == StorePurchaseStatus.restored;
+  return paidState && androidPaid == false ? StorePurchaseStatus.pending : mapped;
+}
+
 /// The device's store (App Store / Google Play); faked in tests.
 abstract class StoreGateway {
+  /// Ask the store again at app start. Google Play does not re-deliver
+  /// purchases the app missed (killed after paying, paid while closed), and
+  /// unacknowledged ones are refunded after 3 days; on iOS a restore may
+  /// prompt for a sign-in, and StoreKit re-delivers unfinished ones itself.
+  bool get restoreOnStart;
+
   Future<bool> isAvailable();
   Future<String?> price(String productId);
   Stream<List<StorePurchase>> get purchases;
@@ -78,6 +104,9 @@ class InAppPurchaseGateway implements StoreGateway {
 
   String get _platform =>
       defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
+
+  @override
+  bool get restoreOnStart => _platform == 'android';
 
   @override
   Future<bool> isAvailable() async {
@@ -119,13 +148,13 @@ class InAppPurchaseGateway implements StoreGateway {
     final id = d.purchaseID ?? token ?? '';
     final p = StorePurchase(
       productId: d.productID,
-      status: switch (d.status) {
-        PurchaseStatus.pending => StorePurchaseStatus.pending,
-        PurchaseStatus.purchased => StorePurchaseStatus.purchased,
-        PurchaseStatus.restored => StorePurchaseStatus.restored,
-        PurchaseStatus.canceled => StorePurchaseStatus.canceled,
-        PurchaseStatus.error => StorePurchaseStatus.error,
-      },
+      status: storeStatus(
+        d.status,
+        androidPaid: d is GooglePlayPurchaseDetails
+            ? d.billingClientPurchase.purchaseState ==
+                PurchaseStateWrapper.purchased
+            : null,
+      ),
       platform: _platform,
       transactionId: id,
       purchaseToken: token,
@@ -155,6 +184,8 @@ class InAppPurchaseGateway implements StoreGateway {
 /// A device without an App Store / Google Play (desktop, web, the test VM).
 class NoStoreGateway implements StoreGateway {
   const NoStoreGateway();
+  @override
+  bool get restoreOnStart => false;
   @override
   Future<bool> isAvailable() async => false;
   @override
@@ -240,7 +271,15 @@ final purchaseServiceProvider = Provider<PurchaseService>((ref) {
 /// open), then — only when a parent is signed in — send waiting purchases
 /// and read the family unlock.
 final billingStartupProvider = FutureProvider<void>((ref) async {
-  await ref.read(purchaseServiceProvider).start();
+  final service = ref.read(purchaseServiceProvider);
+  await service.start();
+  if (ref.read(storeGatewayProvider).restoreOnStart) {
+    try {
+      await service.restore();
+    } catch (e) {
+      debugPrint('store restore at start: $e');
+    }
+  }
   final sync = ref.read(entitlementSyncProvider);
   await sync.sendPending();
   await sync.refreshFamily();

@@ -10,6 +10,8 @@ import 'package:funedu/parent/screens/privacy_screen.dart';
 
 class _Gateway implements StoreGateway {
   bool available = true;
+  @override
+  bool get restoreOnStart => false;
   final bought = <String>[];
   int restores = 0;
   @override

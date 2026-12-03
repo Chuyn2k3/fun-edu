@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/app_database.dart';
 import '../../explore/geography_level.dart';
+import '../../game/engine/race_levels.dart';
 import '../../game/data/game_repository.dart';
 import '../../game/engine/question_source.dart';
 import '../../game/engine/race_question.dart';
@@ -122,8 +123,9 @@ class _TravelScreenState extends ConsumerState<TravelScreen> {
     final repo = await _repo;
     final levels = await _c.read(levelRepositoryProvider.future);
     final progress = await _c.read(progressRepositoryProvider.future);
-    final mathLevel = await levels.levelOf('toan') ?? 0;
-    final writingStart = await levels.levelOf('viet') ?? 0;
+    final played = await playedRaceLevels(levels);
+    final mathLevel = played.math;
+    final writingStart = played.writingStart;
     final stats = await progress.glyphStats();
     final speech = <String, String>{};
     final ids = {
