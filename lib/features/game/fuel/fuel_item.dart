@@ -20,11 +20,13 @@ import '../../../voice/speech_wait.dart';
 import '../../dictation/dictation_item.dart';
 import '../../trace/trace_pad.dart';
 import '../../writing/ruled_paper.dart';
+import 'glyph_model_card.dart';
 
 const _contentMaxWidth = 600.0;
 const _moveOnDelay = Duration(milliseconds: 1200);
 const _flashDuration = Duration(milliseconds: 1500);
 const _cardPadding = 12.0;
+const _modelGap = 12.0;
 
 /// One glyph of "Nạp nhiên liệu": Chíp names it, the child writes it without
 /// a model and taps "Xong". Right first time fills one notch of the tank,
@@ -261,44 +263,63 @@ class _FuelItemState extends ConsumerState<FuelItem>
   }
 
   Widget _paperCard() {
+    final modelSize = context.isTablet ? 128.0 : 96.0;
+    final model = GlyphModelCard(
+      key: const ValueKey('fuel-model'),
+      model: _model,
+      size: modelSize,
+    );
     return AppCard(
       padding: const EdgeInsets.all(_cardPadding),
       child: LayoutBuilder(
         builder: (context, c) {
-          final side = c.biggest.shortestSide;
-          return Center(
-            child: SizedBox(
-              width: side,
-              height: side,
-              child: Stack(
-                children: [
-                  Positioned.fill(child: RuledPaper(ruling: _model.ruling)),
-                  if (_flashStrokes != null)
-                    Positioned.fill(
-                      key: const ValueKey('dictation-flash'),
-                      child: IgnorePointer(
-                        child: AnimatedBuilder(
-                          animation: _flash,
-                          builder: (_, __) => CustomPaint(
-                            painter: DictationFlashPainter(
-                                _flashStrokes!, _flash.value),
-                          ),
+          // Room above the square paper: the model goes there; otherwise it
+          // sits on the paper's top-left corner and ink passes under it.
+          final above = c.maxHeight - c.maxWidth >= modelSize + _modelGap;
+          final side = above
+              ? math.min(c.maxWidth, c.maxHeight - modelSize - _modelGap)
+              : c.biggest.shortestSide;
+          final paper = SizedBox(
+            width: side,
+            height: side,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                    child: RuledPaper(ruling: _model.ruling, grid: true)),
+                if (_flashStrokes != null)
+                  Positioned.fill(
+                    key: const ValueKey('dictation-flash'),
+                    child: IgnorePointer(
+                      child: AnimatedBuilder(
+                        animation: _flash,
+                        builder: (_, __) => CustomPaint(
+                          painter: DictationFlashPainter(
+                              _flashStrokes!, _flash.value),
                         ),
                       ),
                     ),
-                  Positioned.fill(
-                    child: Opacity(
-                      opacity: _faded ? 0.35 : 1,
-                      child: TracePad(
-                        crayon: true,
-                        onStrokeEnd: _onStrokeEnd,
-                        inked: List.of(_ink),
-                      ),
+                  ),
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: _faded ? 0.35 : 1,
+                    child: TracePad(
+                      crayon: true,
+                      onStrokeEnd: _onStrokeEnd,
+                      inked: List.of(_ink),
                     ),
                   ),
-                ],
-              ),
+                ),
+                if (!above) Positioned(left: 0, top: 0, child: model),
+              ],
             ),
+          );
+          if (!above) return Center(child: paper);
+          return Column(
+            children: [
+              Align(alignment: Alignment.centerLeft, child: model),
+              const SizedBox(height: _modelGap),
+              Expanded(child: Center(child: paper)),
+            ],
           );
         },
       ),

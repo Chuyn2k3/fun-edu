@@ -40,26 +40,33 @@ void main() {
     }
   });
 
-  testWidgets('PrimaryButton is at least 64 tall and fires onPressed', (tester) async {
+  testWidgets('PrimaryButton is at least 64 tall and fires onPressed',
+      (tester) async {
     var taps = 0;
-    await tester.pumpWidget(host(PrimaryButton(label: 'Bắt đầu', onPressed: () => taps++)));
-    expect(tester.getSize(find.byType(PrimaryButton)).height, greaterThanOrEqualTo(64));
+    await tester.pumpWidget(
+        host(PrimaryButton(label: 'Bắt đầu', onPressed: () => taps++)));
+    expect(tester.getSize(find.byType(PrimaryButton)).height,
+        greaterThanOrEqualTo(64));
     await tester.tap(find.text('Bắt đầu'));
     expect(taps, 1);
   });
 
   testWidgets('disabled PrimaryButton ignores taps', (tester) async {
-    await tester.pumpWidget(host(const PrimaryButton(label: 'Bắt đầu', onPressed: null)));
+    await tester.pumpWidget(
+        host(const PrimaryButton(label: 'Bắt đầu', onPressed: null)));
     await tester.tap(find.text('Bắt đầu'));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(tester.getSize(find.byType(PrimaryButton)).height, greaterThanOrEqualTo(64));
+    expect(tester.getSize(find.byType(PrimaryButton)).height,
+        greaterThanOrEqualTo(64));
   });
 
   testWidgets('ProgressRing shows done/total, total 0 is safe', (tester) async {
-    await tester.pumpWidget(host(const ProgressRing(done: 6, total: 14, color: Colors.blue)));
+    await tester.pumpWidget(
+        host(const ProgressRing(done: 6, total: 14, color: Colors.blue)));
     expect(find.text('6/14'), findsOneWidget);
-    await tester.pumpWidget(host(const ProgressRing(done: 0, total: 0, color: Colors.blue)));
+    await tester.pumpWidget(
+        host(const ProgressRing(done: 0, total: 0, color: Colors.blue)));
     expect(find.text('0/0'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -101,8 +108,7 @@ void main() {
     expect(picked, 1);
   });
 
-  testWidgets('NavRail selected label meets 4.5:1 on its pill',
-      (tester) async {
+  testWidgets('NavRail selected label meets 4.5:1 on its pill', (tester) async {
     await tester.pumpWidget(host(NavRail(
       items: const [
         NavItem(icon: Icons.edit, label: 'Học'),
@@ -135,15 +141,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('GalleryScreen builds at 390x844 without overflow', (tester) async {
+  testWidgets('GalleryScreen builds at 390x844 without overflow',
+      (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: const GalleryScreen()));
+    await tester.pumpWidget(
+        MaterialApp(theme: buildAppTheme(), home: const GalleryScreen()));
     expect(tester.takeException(), isNull);
     expect(find.byType(GalleryScreen), findsOneWidget);
   });
   group('RuledPaper', () {
+    test('grid columns match the five-line row gap, centred', () {
+      final xs = RuledPaper.gridColumns(const Size(500, 500));
+      expect(xs, isNotEmpty);
+      for (var i = 1; i < xs.length; i++) {
+        expect(xs[i] - xs[i - 1], closeTo(100, 1e-6));
+      }
+      expect(xs.first, closeTo(50, 1e-6));
+    });
+
+    test('grid is off by default', () {
+      expect(const RuledPaper().grid, isFalse);
+      expect(const RuledPaper(grid: true).grid, isTrue);
+    });
+
     // chu-b's ruling in window coordinates: 7 o li tall, baseline 6 down.
     const windowed = GlyphRuling(
       cell: 1 / 7,
@@ -153,8 +175,8 @@ void main() {
       windowSide: 1,
     );
 
-    Future<void> pumpPaper(WidgetTester t, RuledPaper paper) => t.pumpWidget(
-        host(SizedBox(width: 350, height: 350, child: paper)));
+    Future<void> pumpPaper(WidgetTester t, RuledPaper paper) =>
+        t.pumpWidget(host(SizedBox(width: 350, height: 350, child: paper)));
 
     test('horizontal lines: one per o li, closed grid, baseline included', () {
       final ys = RuledPaper.horizontalLines(windowed);

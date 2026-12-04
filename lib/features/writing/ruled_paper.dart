@@ -13,10 +13,26 @@ const double _eps = 1e-6;
 /// With a [ruling]: ô li squares over the ruling's window — a horizontal and
 /// a vertical line every cell (a closed grid, edges included), with the
 /// baseline and the x-height line (baseline − 2 cells) drawn heavier.
+///
+/// [grid] (no [ruling] only): also vertical lines one row gap apart, so the
+/// five lines become ô li squares (digits in "Nạp nhiên liệu").
 class RuledPaper extends StatelessWidget {
-  const RuledPaper({this.ruling, super.key});
+  const RuledPaper({this.ruling, this.grid = false, super.key});
 
   final GlyphRuling? ruling;
+  final bool grid;
+
+  /// x of every vertical line of the five-line paper with [grid]: one row
+  /// gap (height / 5) apart, one of them on the centre line.
+  static List<double> gridColumns(Size size) {
+    final gap = size.height / _RuledPainter._lines;
+    if (gap <= 0 || size.width <= 0) return const [];
+    final out = <double>[];
+    for (var x = (size.width / 2) % gap; x <= size.width + _eps; x += gap) {
+      out.add(x);
+    }
+    return out;
+  }
 
   /// Window-relative y (0 = top, 1 = bottom) of every horizontal ô li line.
   static List<double> horizontalLines(GlyphRuling r) =>
@@ -61,19 +77,29 @@ class RuledPaper extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = ruling;
     return CustomPaint(
-      painter: r == null ? const _RuledPainter() : _OLiPainter(r),
+      painter: r == null ? _RuledPainter(grid: grid) : _OLiPainter(r),
       size: Size.infinite,
     );
   }
 }
 
 class _RuledPainter extends CustomPainter {
-  const _RuledPainter();
+  const _RuledPainter({this.grid = false});
 
   static const _lines = 5;
 
+  final bool grid;
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (grid) {
+      final light = Paint()
+        ..color = AppColors.dot
+        ..strokeWidth = 1.5;
+      for (final x in RuledPaper.gridColumns(size)) {
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), light);
+      }
+    }
     for (var i = 0; i < _lines; i++) {
       final heavy = i == 2 || i == _lines - 1;
       final paint = Paint()
@@ -87,7 +113,7 @@ class _RuledPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RuledPainter old) => false;
+  bool shouldRepaint(_RuledPainter old) => old.grid != grid;
 }
 
 /// Ô li squares; light lines in [AppColors.dot], the baseline and x-height
@@ -174,8 +200,8 @@ class _FaintPainter extends CustomPainter {
       if (s.points.isEmpty) continue;
       final first = s.points.first;
       if (s.points.length == 1) {
-        canvas.drawCircle(Offset(first.x * side, first.y * side),
-            side * 0.015, Paint()..color = paint.color);
+        canvas.drawCircle(Offset(first.x * side, first.y * side), side * 0.015,
+            Paint()..color = paint.color);
         continue;
       }
       final path = Path()..moveTo(first.x * side, first.y * side);

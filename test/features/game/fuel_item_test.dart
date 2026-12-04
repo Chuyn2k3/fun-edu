@@ -6,6 +6,7 @@ import 'package:funedu/data/app_database.dart';
 import 'package:funedu/features/dictation/dictation_item.dart';
 import 'package:funedu/features/game/fuel/fuel_item.dart';
 import 'package:funedu/features/trace/trace_pad.dart';
+import 'package:funedu/features/writing/ruled_paper.dart';
 import 'package:funedu/profile/kid_repository.dart';
 import 'package:funedu/stroke/dictation.dart';
 import 'package:funedu/stroke/geometry.dart';
@@ -158,5 +159,55 @@ void main() {
     await t.pumpAndSettle();
     await t.pump(const Duration(seconds: 10));
     expect(done, isEmpty);
+  });
+
+  group('model card', () {
+    testWidgets('a "Mẫu" card shows the glyph above the paper on a phone',
+        (t) async {
+      await _pump(t, speaker: FakeSpeaker());
+      final model = find.byKey(const ValueKey('fuel-model'));
+      expect(model, findsOneWidget);
+      expect(find.descendant(of: model, matching: find.text('Mẫu')),
+          findsOneWidget);
+      expect(t.getRect(model).bottom,
+          lessThanOrEqualTo(t.getRect(find.byType(TracePad)).top));
+      expect(t.getSize(model).height, greaterThanOrEqualTo(96));
+    });
+
+    testWidgets('fuel paper has ô li columns', (t) async {
+      await _pump(t, speaker: FakeSpeaker());
+      final papers = t.widgetList<RuledPaper>(find.byType(RuledPaper));
+      expect(papers, isNotEmpty);
+      expect(papers.every((p) => p.grid), isTrue);
+    });
+
+    testWidgets('tablet landscape: card sits on the paper corner, ink passes',
+        (t) async {
+      await _pump(t, size: const Size(1180, 820), speaker: FakeSpeaker());
+      final model = t.getRect(find.byKey(const ValueKey('fuel-model')));
+      final pad = t.getRect(find.byType(TracePad));
+      expect(pad.overlaps(model), isTrue);
+      final c = model.center;
+      await t.runAsync(() async {
+        final g = await t.startGesture(c);
+        await g.moveBy(const Offset(120, 0));
+        await g.moveBy(const Offset(120, 0));
+        await g.up();
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      });
+      await t.pump();
+      expect(t.widget<TracePad>(find.byType(TracePad)).inked, hasLength(1));
+    });
+
+    for (final size in const [
+      Size(320, 568),
+      Size(1180, 820),
+      Size(1024, 1366)
+    ]) {
+      testWidgets('no overflow at $size', (t) async {
+        await _pump(t, size: size, speaker: FakeSpeaker());
+        expect(t.takeException(), isNull);
+      });
+    }
   });
 }
