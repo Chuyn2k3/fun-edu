@@ -9,6 +9,7 @@ import 'package:funedu/explore/geography_level.dart';
 import 'package:funedu/features/explore/geography_session_screen.dart';
 import 'package:funedu/progress/progress_repository.dart';
 import 'package:funedu/ui/widgets/shake_on_seq.dart';
+import 'package:funedu/ui/widgets/speech_bubble.dart';
 import 'package:funedu/voice/speaker.dart';
 
 class _SpySpeaker implements MultilingualSpeaker {
@@ -295,7 +296,10 @@ void main() {
       await _tapChoice(t, _expected[0].correctIndex);
       final reveal = find.byKey(const ValueKey('explore-reveal'));
       expect(reveal, findsOneWidget);
+      // One frame for the scroll's ensureVisible; then nothing animates.
+      await t.pump();
       expect(t.binding.hasScheduledFrame, isFalse);
+      expect(find.byKey(const ValueKey('explore-reveal')), findsOneWidget);
     });
 
     testWidgets('island scenery fills the empty bottom when there is room',
@@ -315,5 +319,43 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.byKey(const ValueKey('explore-scenery')), findsNothing);
     });
+  });
+
+  group('long facts and small screens', () {
+    for (final (size, scale) in const [
+      (Size(320, 568), 1.0),
+      (Size(320, 568), 1.3),
+      (Size(320, 568), 2.0),
+      (Size(375, 667), 2.0),
+    ]) {
+      testWidgets('a whole round at $size x$scale: no overflow, all reachable',
+          (t) async {
+        _setSize(t, size.width, size.height);
+        var done = false;
+        await _pump(t, textScale: scale, onCompleted: (_, __) => done = true);
+        await _answerAll(t);
+        expect(t.takeException(), isNull);
+        expect(done, isTrue);
+      });
+    }
+
+    for (final size in const [
+      Size(320, 568),
+      Size(375, 667),
+      Size(390, 844),
+      Size(1180, 820),
+    ]) {
+      testWidgets('the answer card leaves Chíp\'s fact readable at $size',
+          (t) async {
+        _setSize(t, size.width, size.height);
+        await _pump(t);
+        await _tapChoice(t, _expected[0].correctIndex);
+        await t.pump(const Duration(milliseconds: 400));
+        final bubble = t.getRect(find.byType(SpeechBubble));
+        final card = t.getRect(find.byKey(const ValueKey('explore-reveal')));
+        expect(bubble.overlaps(card), isFalse,
+            reason: 'bubble $bubble card $card');
+      });
+    }
   });
 }

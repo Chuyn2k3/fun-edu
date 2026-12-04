@@ -32,6 +32,15 @@ const _maxTile = 220.0;
 const _bigTile = 300.0;
 const _maxReveal = 320.0;
 const _minScenery = 120.0;
+
+/// Share of the content height the 2 + 1 pictures may use.
+const _gridShare = 0.62;
+
+/// Room kept for Chíp's row when deciding whether the scenery fits.
+const _chipRowAllowance = 150.0;
+
+/// Height the answer card needs beyond its picture (name line, padding).
+const _revealNameRoom = 70.0;
 const _phoneFocus = 168.0;
 const _tabletFocus = 240.0;
 const _gap = 12.0;
@@ -287,6 +296,25 @@ class _ExploreSessionScreenState extends ConsumerState<ExploreSessionScreen> {
         );
 
     final minTile = tablet ? _minTabletTile : _minPhoneTile;
+    final revealSize =
+        min(MediaQuery.sizeOf(context).shortestSide * 0.62, _maxReveal);
+
+    /// [area] with the answer card centred on it once answered (never over
+    /// Chíp's bubble), at most [maxCard] wide.
+    Widget withReveal(Widget area, double maxCard) => Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            area,
+            if (_answered)
+              ExploreReveal(
+                key: const ValueKey('explore-reveal'),
+                item: q.answer,
+                subject: subject,
+                size: max(minTile, min(revealSize, maxCard)),
+              ),
+          ],
+        );
     final Widget content;
     if (landscape) {
       content = Padding(
@@ -321,15 +349,18 @@ class _ExploreSessionScreenState extends ConsumerState<ExploreSessionScreen> {
                 final size = min(c.maxWidth, (c.maxHeight - 2 * _gap) / 3)
                     .clamp(minTile, _maxTile)
                     .toDouble();
-                return SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < 3; i++) ...[
-                        if (i > 0) const SizedBox(height: _gap),
-                        tile(i, size),
+                return withReveal(
+                  SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < 3; i++) ...[
+                          if (i > 0) const SizedBox(height: _gap),
+                          tile(i, size),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
+                  min(c.maxWidth, c.maxHeight - _revealNameRoom),
                 );
               }),
             ),
@@ -344,60 +375,63 @@ class _ExploreSessionScreenState extends ConsumerState<ExploreSessionScreen> {
             constraints: BoxConstraints(
               maxWidth: tablet ? _tabletPortraitMaxWidth : _contentMaxWidth,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                chipRow,
-                const SizedBox(height: 20),
-                Expanded(
-                  child: LayoutBuilder(builder: (context, c) {
-                    // Two pictures on top, one centred below.
-                    final fit =
-                        min((c.maxWidth - _gap) / 2, (c.maxHeight - _gap) / 2);
-                    final size = fit.clamp(minTile, _bigTile).toDouble();
-                    final grid = Column(
+            child: LayoutBuilder(builder: (context, c) {
+              // Two pictures on top, one centred below. Their size comes from
+              // a fixed share of the height, so a long fact in Chíp's bubble
+              // scrolls instead of shrinking or pushing them off screen.
+              final fit = min((c.maxWidth - _gap) / 2,
+                  (c.maxHeight * _gridShare - _gap) / 2);
+              final size = fit.clamp(minTile, _bigTile).toDouble();
+              final gridHeight = 2 * size + _gap;
+              final grid = withReveal(
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            tile(0, size),
-                            const SizedBox(width: _gap),
-                            tile(1, size),
-                          ],
-                        ),
-                        const SizedBox(height: _gap),
-                        tile(2, size),
+                        tile(0, size),
+                        const SizedBox(width: _gap),
+                        tile(1, size),
                       ],
-                    );
-                    final room = c.maxHeight - (2 * size + _gap);
-                    if (room < 0) {
-                      return SingleChildScrollView(child: Center(child: grid));
-                    }
-                    return Stack(
-                      children: [
-                        if (room >= _minScenery && image.isNotEmpty)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: room,
-                            child: Center(
-                              child: FractionallySizedBox(
-                                widthFactor: 0.7,
-                                child: ExploreScenery(
-                                    key: const ValueKey('explore-scenery'),
-                                    image: image),
-                              ),
-                            ),
-                          ),
-                        Align(alignment: Alignment.topCenter, child: grid),
-                      ],
-                    );
-                  }),
+                    ),
+                    const SizedBox(height: _gap),
+                    tile(2, size),
+                  ],
                 ),
-              ],
-            ),
+                gridHeight - _revealNameRoom,
+              );
+              final room = c.maxHeight - (gridHeight + 20 + _chipRowAllowance);
+              return Stack(
+                children: [
+                  if (room >= _minScenery && image.isNotEmpty)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: room,
+                      child: Center(
+                        child: FractionallySizedBox(
+                          widthFactor: 0.7,
+                          child: ExploreScenery(
+                              key: const ValueKey('explore-scenery'),
+                              image: image),
+                        ),
+                      ),
+                    ),
+                  SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        chipRow,
+                        const SizedBox(height: 20),
+                        Center(child: grid),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            }),
           ),
         ),
       );
@@ -418,13 +452,24 @@ class _ExploreSessionScreenState extends ConsumerState<ExploreSessionScreen> {
                 children: [
                   chipRow,
                   const SizedBox(height: 20),
-                  focus,
-                  const SizedBox(height: 24),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: _gap,
-                    runSpacing: _gap,
-                    children: [for (var i = 0; i < 3; i++) tile(i, size)],
+                  withReveal(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        focus,
+                        const SizedBox(height: 24),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: _gap,
+                          runSpacing: _gap,
+                          children: [for (var i = 0; i < 3; i++) tile(i, size)],
+                        ),
+                      ],
+                    ),
+                    (tablet ? _tabletFocus : _phoneFocus) +
+                        24 +
+                        size -
+                        _revealNameRoom,
                   ),
                 ],
               );
@@ -435,7 +480,6 @@ class _ExploreSessionScreenState extends ConsumerState<ExploreSessionScreen> {
     }
 
     final screen = MediaQuery.sizeOf(context);
-    final revealSize = min(screen.shortestSide * 0.62, _maxReveal);
     final body = Scaffold(
       body: DottedBackground(
         child: Stack(
@@ -461,22 +505,7 @@ class _ExploreSessionScreenState extends ConsumerState<ExploreSessionScreen> {
               child: Column(
                 children: [
                   header,
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        Positioned.fill(child: content),
-                        if (_answered)
-                          Center(
-                            child: ExploreReveal(
-                              key: const ValueKey('explore-reveal'),
-                              item: q.answer,
-                              subject: subject,
-                              size: revealSize,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: content),
                 ],
               ),
             ),
