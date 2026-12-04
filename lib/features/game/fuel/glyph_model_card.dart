@@ -8,6 +8,8 @@ import '../../writing/ruled_paper.dart';
 /// The glyph to copy in "Nạp nhiên liệu": [model] (window coordinates) on ô
 /// li, each stroke numbered at its start. Look only: never touched, never
 /// graded.
+const _labelHeight = 22.0;
+
 class GlyphModelCard extends StatelessWidget {
   const GlyphModelCard({required this.model, required this.size, super.key});
 
@@ -29,30 +31,37 @@ class GlyphModelCard extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.tile - 2),
-            child: Stack(
+            child: Column(
               children: [
-                Positioned.fill(
-                    child: RuledPaper(ruling: model.ruling, grid: true)),
-                Positioned.fill(
-                  child: CustomPaint(painter: _ModelPainter(model.strokes)),
-                ),
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.only(
-                          bottomRight: Radius.circular(AppRadii.tile)),
+                Container(
+                  height: _labelHeight,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  color: AppColors.primary,
+                  child: const Text(
+                    'Mẫu',
+                    style: TextStyle(
+                      color: AppColors.card,
+                      fontSize: 14,
+                      height: 1,
+                      fontWeight: FontWeight.w900,
                     ),
-                    child: const Text(
-                      'Mẫu',
-                      style: TextStyle(
-                        color: AppColors.card,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                              child:
+                                  RuledPaper(ruling: model.ruling, grid: true)),
+                          Positioned.fill(
+                            child: CustomPaint(
+                                painter: _ModelPainter(model.strokes)),
+                          ),
+                        ],
                       ),
                     ),
                   ),

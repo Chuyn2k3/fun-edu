@@ -263,7 +263,7 @@ class _FuelItemState extends ConsumerState<FuelItem>
   }
 
   Widget _paperCard() {
-    final modelSize = context.isTablet ? 128.0 : 96.0;
+    final modelSize = context.isTablet ? 150.0 : 120.0;
     final model = GlyphModelCard(
       key: const ValueKey('fuel-model'),
       model: _model,

@@ -16,9 +16,11 @@ import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/dotted_background.dart';
 import '../../ui/widgets/pressable.dart';
 import '../../ui/widgets/session_header.dart';
+import '../../ui/widgets/shake_on_seq.dart';
 import '../../ui/widgets/speech_bubble.dart';
 import '../../voice/speaker.dart';
 import '../../voice/speech_wait.dart';
+import 'explore_choices.dart';
 
 const _contentMaxWidth = 560.0;
 const _tabletPortraitMaxWidth = 720.0;
@@ -27,6 +29,9 @@ const _tabletChipSize = 140.0;
 const _minPhoneTile = 96.0;
 const _minTabletTile = 140.0;
 const _maxTile = 220.0;
+const _bigTile = 300.0;
+const _maxReveal = 320.0;
+const _minScenery = 120.0;
 const _phoneFocus = 168.0;
 const _tabletFocus = 240.0;
 const _gap = 12.0;
@@ -73,8 +78,7 @@ class ExploreSessionScreen extends ConsumerStatefulWidget {
       _ExploreSessionScreenState();
 }
 
-class _ExploreSessionScreenState
-    extends ConsumerState<ExploreSessionScreen> {
+class _ExploreSessionScreenState extends ConsumerState<ExploreSessionScreen> {
   late final List<GeographyQuestion> _questions = generateGeographyQuestions(
     widget.level,
     widget.random ?? Random(),
@@ -86,6 +90,9 @@ class _ExploreSessionScreenState
   bool _answered = false;
   bool _finished = false;
   int? _wrongPick;
+
+  /// Wrong taps per picture of this question (each one shakes it).
+  List<int> _wrongSeq = [0, 0, 0];
   String _chip = AppImages.chipMain;
   late String _message = _questions[0].prompt;
   late final Speaker _speaker;
@@ -98,7 +105,6 @@ class _ExploreSessionScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) => _precache(1));
   }
 
-
   /// The pending move to the next question, if any.
   SpeechWait? _pending;
 
@@ -106,8 +112,8 @@ class _ExploreSessionScreenState
   void _wait(Future<void> speech, Duration atLeast, VoidCallback then,
       {Duration atMost = const Duration(seconds: 8)}) {
     _pending?.cancel();
-    final wait = _pending =
-        SpeechWait(speech, atLeast: atLeast, atMost: atMost);
+    final wait =
+        _pending = SpeechWait(speech, atLeast: atLeast, atMost: atMost);
     wait.done.then((_) {
       if (mounted && identical(wait, _pending)) then();
     });
@@ -148,6 +154,9 @@ class _ExploreSessionScreenState
       setState(() {
         _missed = true;
         _wrongPick = i;
+        _wrongSeq = [
+          for (var k = 0; k < 3; k++) _wrongSeq[k] + (k == i ? 1 : 0)
+        ];
         _chip = AppImages.chipEncourage;
         _message = 'Thử lại nhé! Nghe Chíp đọc lại nào!';
       });
@@ -173,7 +182,8 @@ class _ExploreSessionScreenState
     _pending?.cancel();
     if (_index == _questions.length - 1) {
       _finished = true;
-      _wait(speech, _minPause + _completeExtra, atMost: cap + _completeExtra, () {
+      _wait(speech, _minPause + _completeExtra, atMost: cap + _completeExtra,
+          () {
         if (mounted) widget.onCompleted(_firstTry, _questions.length);
       });
       return;
@@ -185,6 +195,7 @@ class _ExploreSessionScreenState
         _missed = false;
         _answered = false;
         _wrongPick = null;
+        _wrongSeq = [0, 0, 0];
         _chip = AppImages.chipMain;
         _message = _questions[_index].prompt;
       });
@@ -238,23 +249,41 @@ class _ExploreSessionScreenState
     final Widget? focus = focusItem == null
         ? null
         : Center(
-            child: _FocusPicture(
-              key: const ValueKey('geo-focus'),
-              item: focusItem,
-              subject: subject,
-              size: tablet ? _tabletFocus : _phoneFocus,
+            child: ExplorePopIn(
+              key: ValueKey('pop-$_index-focus'),
+              order: 0,
+              child: _FocusPicture(
+                key: const ValueKey('geo-focus'),
+                item: focusItem,
+                subject: subject,
+                size: tablet ? _tabletFocus : _phoneFocus,
+              ),
             ),
           );
 
-    Widget tile(int i, double size) => _PictureTile(
-          key: ValueKey('geo-choice-$i'),
-          subject: subject,
-          item: q.choices[i],
-          size: size,
-          correctShown: _answered && i == q.correctIndex,
-          wrongShown: !_answered && _wrongPick == i,
-          enabled: !_answered,
-          onTap: () => _onPick(i),
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final image = widget.island.islandImage;
+    Widget tile(int i, double size) => ExplorePopIn(
+          key: ValueKey('pop-$_index-$i'),
+          order: i + (focusItem == null ? 0 : 1),
+          child: AnimatedOpacity(
+            opacity: _answered && i != q.correctIndex ? 0.3 : 1,
+            duration:
+                reduce ? Duration.zero : const Duration(milliseconds: 250),
+            child: ShakeOnSeq(
+              seq: _wrongSeq[i],
+              child: _PictureTile(
+                key: ValueKey('geo-choice-$i'),
+                subject: subject,
+                item: q.choices[i],
+                size: size,
+                correctShown: _answered && i == q.correctIndex,
+                wrongShown: !_answered && _wrongPick == i,
+                enabled: !_answered,
+                onTap: () => _onPick(i),
+              ),
+            ),
+          ),
         );
 
     final minTile = tablet ? _minTabletTile : _minPhoneTile;
@@ -272,6 +301,15 @@ class _ExploreSessionScreenState
                   children: [
                     chipRow,
                     if (focus != null) ...[const SizedBox(height: 20), focus],
+                    if (focus == null && image.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        height: 240,
+                        child: ExploreScenery(
+                            key: const ValueKey('explore-scenery'),
+                            image: image),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -298,6 +336,71 @@ class _ExploreSessionScreenState
           ],
         ),
       );
+    } else if (focus == null) {
+      content = Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: tablet ? _tabletPortraitMaxWidth : _contentMaxWidth,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                chipRow,
+                const SizedBox(height: 20),
+                Expanded(
+                  child: LayoutBuilder(builder: (context, c) {
+                    // Two pictures on top, one centred below.
+                    final fit =
+                        min((c.maxWidth - _gap) / 2, (c.maxHeight - _gap) / 2);
+                    final size = fit.clamp(minTile, _bigTile).toDouble();
+                    final grid = Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            tile(0, size),
+                            const SizedBox(width: _gap),
+                            tile(1, size),
+                          ],
+                        ),
+                        const SizedBox(height: _gap),
+                        tile(2, size),
+                      ],
+                    );
+                    final room = c.maxHeight - (2 * size + _gap);
+                    if (room < 0) {
+                      return SingleChildScrollView(child: Center(child: grid));
+                    }
+                    return Stack(
+                      children: [
+                        if (room >= _minScenery && image.isNotEmpty)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            height: room,
+                            child: Center(
+                              child: FractionallySizedBox(
+                                widthFactor: 0.7,
+                                child: ExploreScenery(
+                                    key: const ValueKey('explore-scenery'),
+                                    image: image),
+                              ),
+                            ),
+                          ),
+                        Align(alignment: Alignment.topCenter, child: grid),
+                      ],
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
     } else {
       content = SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -314,7 +417,8 @@ class _ExploreSessionScreenState
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   chipRow,
-                  if (focus != null) ...[const SizedBox(height: 20), focus],
+                  const SizedBox(height: 20),
+                  focus,
                   const SizedBox(height: 24),
                   Wrap(
                     alignment: WrapAlignment.center,
@@ -330,12 +434,53 @@ class _ExploreSessionScreenState
       );
     }
 
+    final screen = MediaQuery.sizeOf(context);
+    final revealSize = min(screen.shortestSide * 0.62, _maxReveal);
     final body = Scaffold(
       body: DottedBackground(
-        child: SafeArea(
-          child: Column(
-            children: [header, Expanded(child: content)],
-          ),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: screen.height / 3,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [subject.tint, subject.tint.withOpacity(0)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  header,
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: content),
+                        if (_answered)
+                          Center(
+                            child: ExploreReveal(
+                              key: const ValueKey('explore-reveal'),
+                              item: q.answer,
+                              subject: subject,
+                              size: revealSize,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -424,7 +569,8 @@ class _PictureTile extends StatelessWidget {
             Image.asset(
               item.image,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => _NameTile(item.name, subject: subject),
+              errorBuilder: (_, __, ___) =>
+                  _NameTile(item.name, subject: subject),
             ),
             if (correctShown)
               const Align(

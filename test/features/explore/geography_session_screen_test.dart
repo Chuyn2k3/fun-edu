@@ -8,6 +8,7 @@ import 'package:funedu/explore/geography_generator.dart';
 import 'package:funedu/explore/geography_level.dart';
 import 'package:funedu/features/explore/geography_session_screen.dart';
 import 'package:funedu/progress/progress_repository.dart';
+import 'package:funedu/ui/widgets/shake_on_seq.dart';
 import 'package:funedu/voice/speaker.dart';
 
 class _SpySpeaker implements MultilingualSpeaker {
@@ -50,6 +51,7 @@ Future<_SpySpeaker> _pump(
   double textScale = 1.0,
   AssetBundle? bundle,
   int level = _levelIndex,
+  bool reduceMotion = false,
 }) async {
   final speaker = _SpySpeaker();
   Widget screen = GeographySessionScreen(
@@ -68,8 +70,9 @@ Future<_SpySpeaker> _pump(
     ],
     child: MaterialApp(
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reduceMotion),
         child: child!,
       ),
       home: screen,
@@ -79,8 +82,8 @@ Future<_SpySpeaker> _pump(
   return speaker;
 }
 
-final _expected = generateGeographyQuestions(
-    geographyLevels[_levelIndex], Random(_seed));
+final _expected =
+    generateGeographyQuestions(geographyLevels[_levelIndex], Random(_seed));
 
 Future<void> _tapChoice(WidgetTester t, int i) async {
   final f = find.byKey(ValueKey('geo-choice-$i'));
@@ -108,8 +111,8 @@ void main() {
     const long = 'Hồ Gươm. Hồ nước ở Hà Nội, giữa hồ có Tháp Rùa.';
     expect(geographyAnswerPause(short), const Duration(milliseconds: 1600));
     // ~13 syllables at the slow kid voice: about 4 s, never cut at 1.6 s.
-    expect(geographyAnswerPause(long).inMilliseconds,
-        greaterThanOrEqualTo(4000));
+    expect(
+        geographyAnswerPause(long).inMilliseconds, greaterThanOrEqualTo(4000));
     expect(geographyAnswerPause('a ' * 200), const Duration(seconds: 8));
   });
 
@@ -226,7 +229,91 @@ void main() {
       await _pump(t, textScale: scale);
       expect(t.takeException(), isNull);
       final tile = t.getSize(find.byKey(const ValueKey('geo-choice-0')));
-      expect(tile.width, greaterThanOrEqualTo(size.shortestSide >= 600 ? 140 : 96));
+      expect(tile.width,
+          greaterThanOrEqualTo(size.shortestSide >= 600 ? 140 : 96));
     });
   }
+
+  group('bigger pictures and feedback', () {
+    testWidgets('390x844: two pictures on top, one centred below, big',
+        (t) async {
+      _setSize(t, 390, 844);
+      await _pump(t);
+      await t.pump(const Duration(milliseconds: 600));
+      final r = [
+        for (var i = 0; i < 3; i++)
+          t.getRect(find.byKey(ValueKey('geo-choice-$i')))
+      ];
+      expect(r[0].top, closeTo(r[1].top, 1));
+      expect(r[2].top, greaterThan(r[0].bottom));
+      expect(r[2].center.dx, closeTo(195, 2));
+      expect(r[0].width, greaterThanOrEqualTo(150));
+    });
+
+    testWidgets('a right answer pops up the answer card, others fade',
+        (t) async {
+      _setSize(t, 390, 844);
+      await _pump(t);
+      await t.pump(const Duration(milliseconds: 600));
+      final right = _expected[0].correctIndex;
+      await _tapChoice(t, right);
+      await t.pump(const Duration(milliseconds: 400));
+      final reveal = find.byKey(const ValueKey('explore-reveal'));
+      expect(reveal, findsOneWidget);
+      expect(
+          find.descendant(
+              of: reveal, matching: find.text(_expected[0].answer.name)),
+          findsOneWidget);
+      final other = (right + 1) % 3;
+      final fade = t.widget<AnimatedOpacity>(find.ancestor(
+          of: find.byKey(ValueKey('geo-choice-$other')),
+          matching: find.byType(AnimatedOpacity)));
+      expect(fade.opacity, lessThan(1));
+    });
+
+    testWidgets('a wrong pick shakes that picture', (t) async {
+      _setSize(t, 390, 844);
+      await _pump(t);
+      await t.pump(const Duration(milliseconds: 600));
+      final wrong = (_expected[0].correctIndex + 1) % 3;
+      final f = find.byKey(ValueKey('geo-choice-$wrong'));
+      expect(find.ancestor(of: f, matching: find.byType(ShakeOnSeq)),
+          findsOneWidget);
+      // Chíp's longer line can move the pictures down: compare x only.
+      double centreX() => t.getCenter(f).dx;
+      final before = centreX();
+      await _tapChoice(t, wrong);
+      await t.pump(const Duration(milliseconds: 60));
+      expect(centreX(), isNot(closeTo(before, 0.5)));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(centreX(), closeTo(before, 0.01));
+    });
+
+    testWidgets('reduce motion: the answer card is there at once', (t) async {
+      _setSize(t, 390, 844);
+      await _pump(t, reduceMotion: true);
+      await _tapChoice(t, _expected[0].correctIndex);
+      final reveal = find.byKey(const ValueKey('explore-reveal'));
+      expect(reveal, findsOneWidget);
+      expect(t.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('island scenery fills the empty bottom when there is room',
+        (t) async {
+      _setSize(t, 390, 844);
+      await _pump(t);
+      final scenery = find.byKey(const ValueKey('explore-scenery'));
+      expect(scenery, findsOneWidget);
+      expect(find.descendant(of: scenery, matching: find.byType(Semantics)),
+          findsNothing);
+    });
+
+    testWidgets('no scenery and no overflow on a small phone', (t) async {
+      _setSize(t, 320, 568);
+      await _pump(t);
+      await t.pump(const Duration(milliseconds: 600));
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const ValueKey('explore-scenery')), findsNothing);
+    });
+  });
 }

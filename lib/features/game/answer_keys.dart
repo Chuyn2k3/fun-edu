@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../ui/theme/depth.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/pressable.dart';
+import '../../ui/widgets/shake_on_seq.dart';
 
 /// Colours of one answer key: light top, body, bottom edge and ink.
 class KeyColors {
@@ -55,7 +54,7 @@ class AnswerKeys extends StatelessWidget {
     final keys = [
       for (var i = 0; i < 3; i++)
         Expanded(
-          child: _ShakeOnWrong(
+          child: ShakeOnSeq(
             seq: wrongKey == i ? wrongSeq : 0,
             child: _Key(
               key: ValueKey('race-key-$i'),
@@ -145,52 +144,6 @@ class _Key extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Shakes its child sideways when [seq] grows (skipped under reduce motion).
-class _ShakeOnWrong extends StatefulWidget {
-  const _ShakeOnWrong({required this.seq, required this.child});
-
-  final int seq;
-  final Widget child;
-
-  @override
-  State<_ShakeOnWrong> createState() => _ShakeOnWrongState();
-}
-
-class _ShakeOnWrongState extends State<_ShakeOnWrong>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 420));
-
-  @override
-  void didUpdateWidget(_ShakeOnWrong old) {
-    super.didUpdateWidget(old);
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (widget.seq > old.seq && widget.seq != 0 && !reduce) {
-      _c.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, child) {
-        final t = _c.value;
-        // Damped wobble: 3 swings, 9 pt at most.
-        final dx = math.sin(t * math.pi * 6) * 9 * (1 - t);
-        return Transform.translate(offset: Offset(dx, 0), child: child);
-      },
-      child: widget.child,
     );
   }
 }

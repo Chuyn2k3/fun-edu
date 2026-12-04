@@ -27,8 +27,8 @@ class _Spy implements Speaker {
   Future<void> stop() async {}
 }
 
-GeoItem _p(String id, String name) =>
-    GeoItem(id: id, name: name, speech: name, fact: '', clue: '', prefix: 'thu');
+GeoItem _p(String id, String name) => GeoItem(
+    id: id, name: name, speech: name, fact: '', clue: '', prefix: 'thu');
 
 final _pairLevel = GeographyLevel(
   id: 'an-gi',
@@ -75,8 +75,8 @@ Future<_Spy> _pump(WidgetTester t, {void Function(int, int)? done}) async {
   final spy = _Spy();
   await t.pumpWidget(ProviderScope(
     overrides: [
-        // Feature tests run on an unlocked app (billing has its own tests).
-        isUnlockedProvider.overrideWithValue(true),
+      // Feature tests run on an unlocked app (billing has its own tests).
+      isUnlockedProvider.overrideWithValue(true),
       speakerProvider.overrideWithValue(spy),
       homeSummaryProvider.overrideWith((_) async => const HomeSummary(
           totalStars: 1, learnedDaysThisWeek: 1, masteredWriting: 0)),
@@ -123,6 +123,7 @@ void main() {
   });
 
   for (final (size, scale, focusMin) in const [
+    (Size(320, 568), 1.0, 120.0),
     (Size(375, 667), 2.0, 160.0),
     (Size(390, 844), 1.0, 160.0),
     (Size(820, 1180), 1.0, 220.0),
@@ -197,8 +198,7 @@ void main() {
     final router = GoRouter(initialLocation: '/subject/thu', routes: [
       GoRoute(path: '/kham-pha', builder: (_, __) => const Text('sảnh')),
       GoRoute(
-          path: '/subject/thu',
-          builder: (_, __) => ExploreMapScreen(_island)),
+          path: '/subject/thu', builder: (_, __) => ExploreMapScreen(_island)),
       GoRoute(
           path: '/subject/dia-ly',
           builder: (_, __) => const ExploreMapScreen(geographyIsland)),
