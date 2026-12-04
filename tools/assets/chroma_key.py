@@ -12,7 +12,8 @@ Usage: python3 chroma_key.py <image> <config.json> <out_dir>
 
 Config: {"items": [{"name": "badge-pilot", "box": [l, t, r, b],
                     "mode": "chroma"|"solid", "key_dist": 90, "trim_shadow": false|"run"|"band",
-                    "min_hole": 40, "green_margin": 100}],
+                    "min_hole": 40, "green_margin": 100,
+                    "keep_ellipse": [cx, cy, rx, ry]}],
          "export_widths": [w1x, w2x, w3x]}
 """
 from __future__ import annotations
@@ -121,7 +122,8 @@ def _finish(rgb: np.ndarray, is_bg: np.ndarray, despill_ref, pad: int) -> Image.
 def chroma_cutout(img: Image.Image, box: tuple, pad: int = 0,
                   key_dist: int = KEY_DIST,
                   min_hole: int | None = None,
-                  green_margin: int | None = None) -> Image.Image:
+                  green_margin: int | None = None,
+                  keep_ellipse: tuple | None = None) -> Image.Image:
     """Transparent-background cutout of `box` from a flat-colour background.
 
     Background seen through the object (inside a ring or a swirl) is removed
@@ -135,6 +137,12 @@ def chroma_cutout(img: Image.Image, box: tuple, pad: int = 0,
     key, so the shadow test above misses it) while pastel clay greens, whose
     green leads by much less, stay. Only background connected to the edge
     (or a big enclosed hole) is removed, as for the key itself.
+
+    `keep_ellipse` (cx, cy, rx, ry in box coordinates, per item, off by
+    default): a round clay base the same green as the key, and the widest
+    part of the picture. Everything inside the ellipse is kept; outside it,
+    everything below its centre or wider than it is removed (the base's cast
+    shadow, stray specks). Above the base the key is removed as usual.
     """
     rgb = np.asarray(img.crop(box).convert("RGB")).astype(float)
     bg = _corner_colour(rgb)
@@ -161,6 +169,13 @@ def chroma_cutout(img: Image.Image, box: tuple, pad: int = 0,
                 np.where(is_bg, 255, 0).astype("uint8"), "L")
                 .filter(ImageFilter.MaxFilter(13))) > 0
             is_bg |= near & loose
+    if keep_ellipse is not None:
+        cx, cy, rx, ry = keep_ellipse
+        h, w = is_bg.shape
+        yy, xx = np.mgrid[0:h, 0:w]
+        inside = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1
+        beyond = (yy >= cy) | (np.abs(xx - cx) > rx)
+        is_bg = (is_bg | (beyond & ~inside)) & ~inside
     return _finish(rgb, is_bg, bg, pad)
 
 
@@ -321,6 +336,14 @@ def run(image_path: Path, config_path: Path, out_dir: Path) -> None:
             if mode != "chroma" or not (isinstance(item["green_margin"], int) and item["green_margin"] > 0):
                 _fail(f"item '{name}': green_margin must be a positive integer (chroma mode)")
             kw["green_margin"] = item["green_margin"]
+        if "keep_ellipse" in item:
+            e = item["keep_ellipse"]
+            if mode != "chroma" or not (
+                    isinstance(e, list) and len(e) == 4
+                    and all(isinstance(v, (int, float)) for v in e)
+                    and e[2] > 0 and e[3] > 0):
+                _fail(f"item '{name}': keep_ellipse must be [cx, cy, rx, ry] with rx, ry > 0 (chroma mode)")
+            kw["keep_ellipse"] = tuple(e)
         fn = chroma_cutout if mode == "chroma" else solid_cutout
         try:
             cut = fn(sheet, tuple(box), pad=0, **kw)

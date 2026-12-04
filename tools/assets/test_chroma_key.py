@@ -128,3 +128,55 @@ def test_green_margin_removes_a_deep_green_shadow_on_a_lime_key():
     assert cut.width <= 130 and cut.height <= 130      # shadow gone
     w, h = cut.size
     assert cut.getpixel((w // 2, h // 2))[3] > 220      # clay base kept
+
+
+def _base_scene():
+    """A key-green clay base (an ellipse) under a red nest, and a grey blob
+    low on the right, outside the base."""
+    img = Image.new("RGB", (300, 200), GREEN)
+    d = ImageDraw.Draw(img)
+    d.ellipse([40, 60, 160, 140], fill=(0, 190, 80))      # base, same hue as key
+    d.rectangle([70, 30, 130, 100], fill=(220, 30, 30))   # nest above the base
+    d.rectangle([260, 120, 299, 160], fill=(90, 90, 90))  # stray blob, low
+    d.rectangle([180, 64, 210, 90], fill=(90, 90, 90))    # speck, high, wide
+    return img
+
+
+def test_keep_ellipse_keeps_a_key_coloured_base_and_drops_what_lies_below():
+    plain = chroma_cutout(_base_scene(), (0, 0, 300, 200))
+    # By default the key-green base goes and the blob stays (nest x 70 to
+    # blob x 299).
+    assert plain.width >= 220
+    assert plain.getpixel((30, plain.height - 8))[3] < 40   # no base there
+    cut = chroma_cutout(_base_scene(), (0, 0, 300, 200),
+                        keep_ellipse=(100, 100, 60, 40))
+    assert cut.width <= 135                        # blob, speck gone: x 40–160
+    w, h = cut.size
+    assert cut.getpixel((w // 2, h - 8))[3] > 220  # bottom of the base kept
+
+
+def test_keep_ellipse_from_config(tmp_path):
+    src = tmp_path / "in.png"
+    _base_scene().save(src)
+    cfg = tmp_path / "cfg.json"
+    cfg.write_text(json.dumps({
+        "items": [{"name": "nest", "box": [0, 0, 300, 200],
+                   "keep_ellipse": [100, 100, 60, 40]}],
+        "export_widths": [60, 120, 180],
+    }))
+    subprocess.run([sys.executable, str(SCRIPT), str(src), str(cfg), str(tmp_path)], check=True)
+    out = Image.open(tmp_path / "3.0x" / "nest.png")
+    assert out.getpixel((out.width // 2, out.height - 8))[3] > 220
+
+
+def test_keep_ellipse_must_be_four_positive_numbers(tmp_path):
+    src = tmp_path / "in.png"
+    _base_scene().save(src)
+    cfg = tmp_path / "cfg.json"
+    cfg.write_text(json.dumps({
+        "items": [{"name": "nest", "box": [0, 0, 300, 200],
+                   "keep_ellipse": [100, 100, 0]}],
+        "export_widths": [60, 120, 180],
+    }))
+    r = subprocess.run([sys.executable, str(SCRIPT), str(src), str(cfg), str(tmp_path)])
+    assert r.returncode != 0
