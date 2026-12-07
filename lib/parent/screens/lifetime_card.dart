@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../billing/purchase_service.dart';
 import '../../billing/unlock_store.dart';
 import '../../ui/feedback/feedback.dart';
-import '../../ui/theme/depth.dart';
 import '../../ui/theme/tokens.dart';
 import 'parent_card.dart';
 
@@ -66,20 +65,22 @@ class _LifetimeCardState extends ConsumerState<LifetimeCard> {
                   'Mở toàn bộ chữ cái, chữ hoa, dấu thanh và mọi cấp Toán, '
                   'Tiếng Việt, Tiếng Anh, Đảo Khám phá. Mua một lần, dùng mãi '
                   'cho cả gia đình khi ba mẹ đăng nhập.',
-                  style: TextStyle(fontSize: 15, color: AppColors.text, height: 1.35),
+                  style: TextStyle(
+                      fontSize: 15, color: AppColors.text, height: 1.35),
                 ),
                 const SizedBox(height: 14),
-                _Button(
+                ParentButton(
                   label: _price == null
                       ? 'Mở khóa trọn đời'
                       : 'Mở khóa trọn đời · $_price',
                   primary: true,
                   onTap: _available == true && !_busy
-                      ? () => _run(service.buy, 'Chưa mua được, ba mẹ thử lại nhé.')
+                      ? () =>
+                          _run(service.buy, 'Chưa mua được, ba mẹ thử lại nhé.')
                       : null,
                 ),
                 const SizedBox(height: 10),
-                _Button(
+                ParentButton(
                   label: 'Khôi phục giao dịch',
                   onTap: _available == true && !_busy
                       ? () => _run(service.restore,
@@ -100,7 +101,8 @@ class _LifetimeCardState extends ConsumerState<LifetimeCard> {
 
   Widget _unlocked(UnlockState s) => Row(
         children: [
-          const Icon(Icons.verified_rounded, color: AppColors.onlineInk, size: 28),
+          const Icon(Icons.verified_rounded,
+              color: AppColors.onlineInk, size: 28),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -118,58 +120,12 @@ class _LifetimeCardState extends ConsumerState<LifetimeCard> {
                   s.sources.contains(UnlockSource.family)
                       ? 'cho cả gia đình'
                       : 'trên máy này',
-                  style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
+                  style:
+                      const TextStyle(fontSize: 14, color: AppColors.textMuted),
                 ),
               ],
             ),
           ),
         ],
       );
-}
-
-class _Button extends StatelessWidget {
-  const _Button({required this.label, required this.onTap, this.primary = false});
-
-  final String label;
-  final VoidCallback? onTap;
-  final bool primary;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    final filled = primary && enabled;
-    return Material(
-      type: MaterialType.transparency,
-      child: Ink(
-        decoration: filled
-            ? BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(AppRadii.tile),
-              )
-            : raisedDecoration(radius: AppRadii.tile),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.tile),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: filled
-                    ? AppColors.card
-                    : enabled
-                        ? AppColors.text
-                        : AppColors.textMuted,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

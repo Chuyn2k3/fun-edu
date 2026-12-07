@@ -37,3 +37,55 @@ class ParentCard extends StatelessWidget {
     );
   }
 }
+
+/// A parent-corner button (≥ 52 tall): filled when [primary] and enabled.
+class ParentButton extends StatelessWidget {
+  const ParentButton(
+      {required this.label,
+      required this.onTap,
+      this.primary = false,
+      super.key});
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final filled = primary && enabled;
+    return Material(
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: filled
+            ? BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(AppRadii.tile),
+              )
+            : raisedDecoration(radius: AppRadii.tile),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.tile),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: filled
+                    ? AppColors.card
+                    : enabled
+                        ? AppColors.text
+                        : AppColors.textMuted,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

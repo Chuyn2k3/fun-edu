@@ -14,6 +14,7 @@ import '../../stroke/glyph_repository.dart';
 import '../../english/english_level.dart';
 import '../../explore/explore_flags.dart';
 import '../../explore/explore_island.dart';
+import '../../growth/review_prompt.dart';
 import '../../ui/theme/depth.dart';
 import '../../ui/theme/tokens.dart';
 import '../../vietnamese/vietnamese_level.dart';
@@ -64,6 +65,7 @@ class ProgressData {
   final int? mathLevel;
   final int vietnameseLevel;
   final int englishLevel;
+
   /// Stored level by explore island id.
   final Map<String, int> exploreLevels;
 }
@@ -113,11 +115,9 @@ class ProgressTab extends ConsumerWidget {
         g.id: g.label,
     };
     final kids = ref.watch(kidsProvider).valueOrNull ?? const <KidProfile>[];
-    final kidName = kids
-            .where((k) => k.id == kidId)
-            .map((k) => k.nickname)
-            .firstOrNull ??
-        'Bé';
+    final kidName =
+        kids.where((k) => k.id == kidId).map((k) => k.nickname).firstOrNull ??
+            'Bé';
     final hardest = hardestGlyphId(d.stats);
     // A handful of cards: no need for a lazy list.
     return SingleChildScrollView(
@@ -125,6 +125,7 @@ class ProgressTab extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          ReviewCard(key: ValueKey('review-$kidId'), kidId: kidId),
           _TodayCard(d),
           const SizedBox(height: 12),
           _WeekCard(d),
