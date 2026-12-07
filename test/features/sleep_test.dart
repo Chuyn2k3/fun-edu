@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/foundation.dart';
 import 'package:drift/native.dart';
@@ -10,6 +11,7 @@ import 'package:funedu/profile/avatars.dart';
 import 'package:funedu/profile/kid_repository.dart';
 import 'package:funedu/router.dart';
 import 'package:funedu/features/subject/math_map_screen.dart';
+import 'package:funedu/screen_time/screen_time_guard.dart';
 import 'package:funedu/screen_time/screen_time_service.dart';
 
 import '../voice/fake_speaker.dart';
@@ -321,5 +323,68 @@ void main() {
       breakChecks = false;
     }
     expect(logs, contains(startsWith('Screen time check failed')));
+  });
+
+  testWidgets('backgrounding does not count time while app is in background',
+      (t) async {
+    addTearDown(() => t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+    await boot(t);
+    appRouter.go('/subject/viet');
+    await settle(t);
+
+    await tickAccrual(t, const Duration(seconds: 30));
+    expect(await usedBy(t, kid), const Duration(seconds: 30));
+
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await settle(t);
+
+    await tickAccrual(t, const Duration(minutes: 4));
+    expect(await usedBy(t, kid), const Duration(seconds: 30));
+
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(t);
+    expect(await usedBy(t, kid), const Duration(seconds: 30));
+
+    await tickAccrual(t, const Duration(seconds: 45));
+    expect(await usedBy(t, kid), const Duration(minutes: 1, seconds: 15));
+  });
+
+  testWidgets('resuming on a new day clears the sleep screen automatically',
+      (t) async {
+    addTearDown(() => t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+    await boot(t, used: const Duration(minutes: 15));
+    appRouter.go('/subject/viet');
+    await settle(t);
+    expect(find.text(_sleepy), findsOneWidget);
+
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    now = now.add(const Duration(days: 1));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(t);
+
+    expect(find.text(_sleepy), findsNothing);
+  });
+
+  testWidgets('leaving the app idle caps usage at idleUsageTimeout',
+      (t) async {
+    await boot(t);
+    appRouter.go('/subject/viet');
+    await settle(t);
+
+    // Simulate 10 minutes passing on screen without any user interaction.
+    for (var i = 0; i < 10; i++) {
+      await tickAccrual(t, const Duration(minutes: 1));
+    }
+    expect(await usedBy(t, kid), idleUsageTimeout);
+
+    // User touches the screen again: counting resumes without crediting the idle gap.
+    await t.tapAt(const Offset(100, 100));
+    await settle(t);
+    await tickAccrual(t, const Duration(seconds: 30));
+    expect(
+      await usedBy(t, kid),
+      idleUsageTimeout + const Duration(seconds: 30),
+    );
   });
 }

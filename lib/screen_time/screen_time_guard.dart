@@ -47,6 +47,10 @@ class _GatedSpeaker implements Speaker {
 
 const Duration usageTick = Duration(seconds: 15);
 
+/// Foreground inactivity longer than this stops accruing screen time until the
+/// kid interacts or navigates again.
+const Duration idleUsageTimeout = Duration(minutes: 2);
+
 /// True while [ScreenTimeGuard] is hiding the kid stack behind [SleepScreen].
 final screenTimeBlockedProvider = StateProvider<bool>((_) => false);
 
@@ -79,6 +83,8 @@ class _ScreenTimeGuardState extends ConsumerState<ScreenTimeGuard>
     with WidgetsBindingObserver {
   Timer? _timer;
   DateTime? _mark;
+  DateTime? _lastActivity;
+  AppLifecycleState? _lifecycleState;
   String? _lastPath;
   int? _kidId;
   ScreenTimeStatus _blocked = ScreenTimeStatus.ok;
@@ -106,14 +112,19 @@ class _ScreenTimeGuardState extends ConsumerState<ScreenTimeGuard>
   RouterLocation get _location => RouterLocation.of(widget.router);
   String get _path => _location.path;
 
-  bool get _resumed =>
-      WidgetsBinding.instance.lifecycleState == null ||
-      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  bool get _resumed {
+    final binding = WidgetsBinding.instance.lifecycleState;
+    final observed = _lifecycleState;
+    return (binding == null || binding == AppLifecycleState.resumed) &&
+        (observed == null || observed == AppLifecycleState.resumed);
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _lifecycleState = WidgetsBinding.instance.lifecycleState;
+    _lastActivity = ref.read(screenTimeClockProvider)();
     _kidId = ref.read(currentKidIdProvider).valueOrNull;
     _container; // capture now
     _location.addListener(_onLocation);
@@ -133,10 +144,16 @@ class _ScreenTimeGuardState extends ConsumerState<ScreenTimeGuard>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final wasResumed = _resumed;
+    _lifecycleState = state;
     if (state == AppLifecycleState.resumed) {
+      _noteActivity();
       _syncTimer();
+      if (isKidRoute(_path) && _path != '/placement') {
+        unawaited(_check());
+      }
     } else {
-      _flush();
+      if (wasResumed) _flush();
       _timer?.cancel();
       _timer = null;
       _mark = null;
@@ -151,11 +168,22 @@ class _ScreenTimeGuardState extends ConsumerState<ScreenTimeGuard>
     }
   }
 
+  void _noteActivity() {
+    final now = ref.read(screenTimeClockProvider)();
+    final last = _lastActivity;
+    if (last != null && now.difference(last) > idleUsageTimeout) {
+      _flush();
+      if (_timer != null) _mark = now;
+    }
+    _lastActivity = now;
+  }
+
   void _onLocation() {
     final path = _path;
     if (path == _lastPath) return;
     _lastPath = path;
     _flush();
+    _noteActivity();
     if (!isKidRoute(path) || path == '/placement') {
       // Never interrupt the placement test; parent/setup/dev are not kid time.
       _setBlocked(ScreenTimeStatus.ok);
@@ -178,8 +206,12 @@ class _ScreenTimeGuardState extends ConsumerState<ScreenTimeGuard>
     final active =
         _resumed && isKidRoute(_path) && _blocked == ScreenTimeStatus.ok;
     if (active && _timer == null) {
-      _mark = ref.read(screenTimeClockProvider)();
-      _timer = Timer.periodic(usageTick, (_) => _flush());
+      final now = ref.read(screenTimeClockProvider)();
+      _mark = now;
+      _lastActivity ??= now;
+      _timer = Timer.periodic(usageTick, (_) {
+        if (_resumed) _flush();
+      });
     } else if (!active && _timer != null) {
       _timer!.cancel();
       _timer = null;
@@ -187,14 +219,17 @@ class _ScreenTimeGuardState extends ConsumerState<ScreenTimeGuard>
     }
   }
 
-  /// Saves the time since the last mark to the current kid; a clock jump is
-  /// ignored.
+  /// Saves active foreground time since the last mark (capped at
+  /// [idleUsageTimeout] after the last interaction); a clock jump is ignored.
   void _flush() {
     final mark = _mark;
     if (mark == null) return;
     final now = ref.read(screenTimeClockProvider)();
     _mark = now;
-    final elapsed = now.difference(mark);
+    final lastActivity = _lastActivity ?? mark;
+    final activeUntil = lastActivity.add(idleUsageTimeout);
+    final effectiveEnd = now.isBefore(activeUntil) ? now : activeUntil;
+    final elapsed = effectiveEnd.difference(mark);
     if (elapsed <= Duration.zero || elapsed > const Duration(minutes: 5)) {
       return;
     }
@@ -289,7 +324,12 @@ class _ScreenTimeGuardState extends ConsumerState<ScreenTimeGuard>
             enabled: !asleep,
             child: ProviderScope(
               overrides: [speakerProvider.overrideWithValue(_gatedSpeaker)],
-              child: widget.child,
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) => _noteActivity(),
+                onPointerMove: (_) => _noteActivity(),
+                child: widget.child,
+              ),
             ),
           ),
         ),

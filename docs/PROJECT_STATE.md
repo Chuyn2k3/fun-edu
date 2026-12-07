@@ -210,7 +210,7 @@ Trạng thái kiểm tra (2026-11-23): `flutter analyze` sạch, **4718 test Dar
 **Điểm biết là chưa hoàn hảo (nhỏ, có thể sửa sau):**
 - Hành tinh đích trong trận đua to lên theo từng nấc (không chuyển động mượt); lớp này có blur 12 nhưng chỉ vẽ lại khi lên nấc.
 - File lớn nên tách dần: `collection_screen.dart`, `race_screen.dart`, `room_stage.dart`, `race_scene.dart`, `race_result_screen.dart`.
-- Hết giờ đúng lúc chuyển màn: màn mới có thể hiện thoáng qua trước khi màn ngủ phủ lên. Nếu kiểm tra giờ bị lỗi DB thì mặc định cho chơi (fail open).
+- Hết giờ đúng lúc chuyển màn: màn mới có thể hiện thoáng qua trước khi màn ngủ phủ lên. Nếu kiểm tra giờ bị lỗi DB thì mặc định cho chơi (fail open). Đã sửa `ScreenTimeGuard` (2026-12-07): ngưng tính giờ khi không tương tác quá `idleUsageTimeout` (2 phút), chỉ tính khi `resumed` thực sự và tự kiểm tra lại khi mở lại app (tránh treo app/nút Home làm hết giờ học).
 - Tiến độ Viết trên trang chủ chưa tính các chữ được bỏ qua nhờ xếp cấp.
 - Bé bị lùi cấp Toán thì ô trên bản đồ khóa lại (không thông báo, nhưng bé thấy).
 - Giọng đọc: chuyển hẳn sang route khác có thể cắt câu đầu của màn mới (hiện chưa xảy ra vì các màn nói đều đổi tại chỗ); "Đúng rồi!" có thể bị câu hỏi kế cắt ngang.
