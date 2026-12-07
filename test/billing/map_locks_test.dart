@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:funedu/billing/locked.dart';
 import 'package:funedu/billing/unlock_store.dart';
 import 'package:funedu/data/app_database.dart';
+import 'package:funedu/explore/geography_level.dart';
+import 'package:funedu/features/explore/explore_hub_screen.dart';
+import 'package:funedu/features/subject/geography_map_screen.dart';
 import 'package:funedu/features/subject/math_map_screen.dart';
 import 'package:funedu/features/subject/writing_map_screen.dart';
 import 'package:funedu/learning/writing_ladder.dart';
@@ -28,13 +31,16 @@ Future<void> _settle(WidgetTester t) async {
 }
 
 Future<(FakeSpeaker, List<String>)> _pump(WidgetTester t, Widget screen,
-    {required bool unlocked}) async {
+    {bool? unlocked}) async {
   t.view.physicalSize = const Size(390, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
-  await t.runAsync(() => LevelRepository(db, kidId: 1).setLevel('toan', 7));
+  await t.runAsync(() async {
+    await LevelRepository(db, kidId: 1).setLevel('toan', 7);
+    await LevelRepository(db, kidId: 1).setLevel('dia-ly', 2);
+  });
   final speaker = FakeSpeaker();
   final visited = <String>[];
   final router = GoRouter(
@@ -51,11 +57,12 @@ Future<(FakeSpeaker, List<String>)> _pump(WidgetTester t, Widget screen,
       ),
     ],
   );
+  addTearDown(router.dispose);
   await t.pumpWidget(ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),
       currentKidIdProvider.overrideWith((ref) async => 1),
-      unlockKnownProvider.overrideWithValue(unlocked),
+      if (unlocked != null) unlockKnownProvider.overrideWithValue(unlocked),
       speakerProvider.overrideWithValue(speaker),
       glyphListProvider.overrideWith((ref) async => [
             for (final id in writingLadder)
@@ -105,5 +112,49 @@ void main() {
     await t.pumpAndSettle();
     expect(speaker.spoken.last, lockedLine);
     expect(visited, isEmpty);
+  });
+
+  testWidgets(
+      'temporary free mode: Địa lý level 3 and Sinh học open with no purchase',
+      (t) async {
+    expect(kBillingLockEnabled, isFalse);
+    final (_, visitedGeo) = await _pump(t, const GeographyMapScreen());
+    expect(
+        find.byWidgetPredicate((w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('paid-lock')),
+        findsNothing);
+    await t.tap(find.text(geographyLevels[2].title));
+    await t.pumpAndSettle();
+    expect(visitedGeo, ['/practice-dia-ly/2']);
+
+    final (_, visitedHub) = await _pump(t, const ExploreHubScreen());
+    await t.ensureVisible(find.byKey(const ValueKey('island-sinh-hoc')));
+    await t.tap(find.byKey(const ValueKey('island-sinh-hoc')));
+    await t.pumpAndSettle();
+    expect(visitedHub, ['/subject/sinh-hoc']);
+  });
+
+  test('billingLockEnabledProvider false forces unlockKnownProvider to true',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final c = ProviderContainer(overrides: [
+      databaseProvider.overrideWithValue(db),
+    ]);
+    addTearDown(c.dispose);
+    await c.read(unlockProvider.future);
+    expect(c.read(billingLockEnabledProvider), isFalse);
+    expect(c.read(unlockKnownProvider), isTrue);
+    expect(c.read(isUnlockedProvider), isTrue);
+
+    final lockedContainer = ProviderContainer(overrides: [
+      databaseProvider.overrideWithValue(db),
+      billingLockEnabledProvider.overrideWithValue(true),
+    ]);
+    addTearDown(lockedContainer.dispose);
+    await lockedContainer.read(unlockProvider.future);
+    expect(lockedContainer.read(unlockKnownProvider), isFalse);
+    expect(lockedContainer.read(isUnlockedProvider), isFalse);
   });
 }

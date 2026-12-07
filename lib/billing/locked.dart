@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../ui/feedback/app_toast.dart';
 import '../ui/theme/tokens.dart';
 import '../voice/speaker.dart';
 import 'free_tier.dart';
@@ -9,7 +10,10 @@ import 'unlock_store.dart';
 /// What Chíp says when the kid taps something the lifetime unlock opens.
 const lockedLine = 'Phần này ba mẹ mở giúp bé nhé!';
 
-void sayLocked(WidgetRef ref) => ref.read(speakerProvider).speak(lockedLine);
+void sayLocked(WidgetRef ref) {
+  ref.read(speakerProvider).speak(lockedLine);
+  showAppToast(null, lockedLine);
+}
 
 /// True when the unlock is known to be off (padlocks never flash for a paying
 /// kid while it is read).

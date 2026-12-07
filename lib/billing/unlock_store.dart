@@ -115,9 +115,22 @@ class UnlockController extends AsyncNotifier<UnlockState> {
 final unlockProvider =
     AsyncNotifierProvider<UnlockController, UnlockState>(UnlockController.new);
 
+/// Whether the lifetime paywall is active. Temporarily `false` so every
+/// lesson and explore island is open for free; build with
+/// `--dart-define=BILLING_LOCK=true` to re-enable the paywall.
+const bool kBillingLockEnabled =
+    bool.fromEnvironment('BILLING_LOCK', defaultValue: false);
+
+/// [kBillingLockEnabled] as a provider so tests can switch modes.
+final billingLockEnabledProvider =
+    Provider<bool>((ref) => kBillingLockEnabled);
+
 /// Whether the lifetime unlock is on; null while it is still being read.
-final unlockKnownProvider =
-    Provider<bool?>((ref) => ref.watch(unlockProvider).valueOrNull?.unlocked);
+/// Returns `true` immediately while [billingLockEnabledProvider] is off.
+final unlockKnownProvider = Provider<bool?>((ref) {
+  if (!ref.watch(billingLockEnabledProvider)) return true;
+  return ref.watch(unlockProvider).valueOrNull?.unlocked;
+});
 
 /// True once unlocked; false while loading (lessons stay in the free part
 /// until the unlock is known).

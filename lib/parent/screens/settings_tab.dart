@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../billing/unlock_store.dart';
 import '../../data/app_database.dart';
 import '../../online/auth/session_controller.dart';
 import '../../online/online_config.dart';
@@ -188,8 +189,10 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               ),
             ),
           ],
-          const SizedBox(height: 12),
-          const LifetimeCard(),
+          if (ref.watch(billingLockEnabledProvider)) ...[
+            const SizedBox(height: 12),
+            const LifetimeCard(),
+          ],
           const SizedBox(height: 12),
           FamilyAccountCard(key: _accountKey),
           if (onlineEnabled) ...[
