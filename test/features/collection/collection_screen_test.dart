@@ -6,11 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:funedu/collection/collection_model.dart';
 import 'package:funedu/collection/collection_provider.dart';
 import 'package:funedu/features/collection/collection_screen.dart';
+import 'package:funedu/growth/share_card.dart';
 import 'package:funedu/ui/widgets/floating_nav_bar.dart';
 import 'package:funedu/ui/widgets/nav_rail.dart';
 import 'package:funedu/voice/speaker.dart';
 import 'package:funedu/worksheet/worksheet_printer.dart';
 import 'package:go_router/go_router.dart';
+
+import '../setup_helpers.dart' show passGate;
 
 class _SpySpeaker implements Speaker {
   final spoken = <String>[];
@@ -35,6 +38,18 @@ class _SpyPrinter extends WorksheetPrinter {
   Future<void> sharePdf(Uint8List bytes, {required String fileName}) async {
     sharedFiles.add(fileName);
     sharedBytes.add(bytes);
+  }
+}
+
+class _SpyShare implements ShareGateway {
+  final files = <String>[];
+  final texts = <String>[];
+
+  @override
+  Future<void> sharePng(Uint8List bytes,
+      {required String fileName, required String text, Rect? origin}) async {
+    files.add(fileName);
+    texts.add(text);
   }
 }
 
@@ -241,5 +256,65 @@ void main() {
 
     expect(printer.sharedFiles, ['giay-khen-cert_diligent.pdf']);
     expect(printer.sharedBytes.single.length, greaterThan(1000));
+  });
+
+  testWidgets('sharing a certificate picture asks the parent gate first',
+      (tester) async {
+    _setSize(tester, const Size(820, 1180));
+    final share = _SpyShare();
+    final rendered = <ShareSubject>[];
+    await tester.pumpWidget(_app(overrides: [
+      collectionClockProvider.overrideWithValue(() => DateTime(2026, 11, 18)),
+      speakerProvider.overrideWithValue(_SpySpeaker()),
+      shareGatewayProvider.overrideWithValue(share),
+      shareCardRendererProvider.overrideWithValue((s) async {
+        rendered.add(s);
+        return Uint8List.fromList([1, 2, 3]);
+      }),
+      collectionSnapshotProvider.overrideWith((ref) async => _richSnapshot()),
+    ]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('collection-tab-certificates')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('learning-cert-cert_diligent')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('share-card-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('parent-gate-question')), findsOneWidget);
+    expect(share.files, isEmpty);
+
+    await passGate(tester);
+    await tester.pumpAndSettle();
+    expect(share.files, ['chipchip-giay-khen-cert_diligent.png']);
+    expect(share.texts.single, contains('App Store & Google Play'));
+    final subject = rendered.single as CertificateShare;
+    expect(subject.kidTitle, 'Bé Bông');
+    expect(subject.certificate.id, 'cert_diligent');
+  });
+
+  testWidgets('closing the parent gate shares nothing', (tester) async {
+    _setSize(tester, const Size(820, 1180));
+    final share = _SpyShare();
+    await tester.pumpWidget(_app(overrides: [
+      collectionClockProvider.overrideWithValue(() => DateTime(2026, 11, 18)),
+      speakerProvider.overrideWithValue(_SpySpeaker()),
+      shareGatewayProvider.overrideWithValue(share),
+      shareCardRendererProvider
+          .overrideWithValue((s) async => Uint8List.fromList([1])),
+      collectionSnapshotProvider.overrideWith((ref) async => _richSnapshot()),
+    ]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('collection-tab-certificates')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('learning-cert-cert_diligent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('share-card-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đóng').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('parent-gate-question')), findsNothing);
+    expect(share.files, isEmpty);
+    expect(tester.takeException(), isNull);
   });
 }

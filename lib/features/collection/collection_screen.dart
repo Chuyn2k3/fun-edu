@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../collection/certificate_pdf.dart';
+import '../../growth/share_card.dart';
 import '../../collection/collection_model.dart';
 import '../../collection/collection_provider.dart';
 import '../../ui/assets.dart';
@@ -1798,6 +1799,14 @@ class _CertificateModalState extends ConsumerState<_CertificateModal> {
                     ],
                   ),
                   const SizedBox(height: 18),
+                  ShareCardButton(
+                    subject: (_) async => CertificateShare(
+                      certificate: c,
+                      kidName: widget.kidName,
+                      date: widget.issuedAt,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(

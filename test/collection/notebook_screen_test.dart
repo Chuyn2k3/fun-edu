@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:funedu/collection/notebook.dart';
 import 'package:funedu/collection/notebook_pdf.dart';
 import 'package:funedu/features/collection/collection_screen.dart';
+import 'package:funedu/growth/share_card.dart';
 import 'package:funedu/progress/progress_repository.dart';
 import 'package:funedu/router.dart';
 import 'package:funedu/stroke/geometry.dart';
@@ -12,6 +13,7 @@ import 'package:funedu/worksheet/worksheet_pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../features/game/game_test_helpers.dart';
+import '../features/setup_helpers.dart' show passGate;
 
 /// The collection page's own scroll view.
 Finder _scroll() => find
@@ -38,6 +40,16 @@ Future<void> _openNotebook(WidgetTester t) async {
     }
   }
   expect(find.byType(CollectionScreen), findsOneWidget);
+}
+
+class _SpyShare implements ShareGateway {
+  final files = <String>[];
+
+  @override
+  Future<void> sharePng(Uint8List bytes,
+      {required String fileName, required String text, Rect? origin}) async {
+    files.add(fileName);
+  }
 }
 
 void main() {
@@ -108,5 +120,43 @@ void main() {
         pages: pages, kidName: 'Na', fonts: WorksheetPdfFonts(regular: regular, bold: bold));
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
     expect(RegExp(r'/Type\s*/Page[^s]').allMatches(String.fromCharCodes(bytes)).length, 2);
+  });
+
+  testWidgets('a notebook page can be shared as a picture after the parent gate',
+      (t) async {
+    final share = _SpyShare();
+    final rendered = <ShareSubject>[];
+    await bootGame(t, size: const Size(320, 568), extra: [
+      shareGatewayProvider.overrideWithValue(share),
+      shareCardRendererProvider.overrideWithValue((s) async {
+        rendered.add(s);
+        return Uint8List.fromList([1]);
+      }),
+    ], seed: (db, kid) async {
+      for (final i in [0, 1]) {
+        await db.logAttempt(kidId: kid, glyphId: 'chu-i', strokeIndex: i, ok: true,
+            error: null, deviation: 0.05, drawn: _line(0.5));
+      }
+      await ProgressRepository(db, kidId: kid).recordGlyphCompleted('chu-i', failedStrokes: 0);
+    });
+    await _openNotebook(t);
+    await t.scrollUntilVisible(find.byKey(const ValueKey('notebook-chu-i')), 200,
+        scrollable: _scroll());
+    await t.tap(find.byKey(const ValueKey('notebook-chu-i')));
+    await pumpReal(t);
+    // Small phones scroll the dialog body to reach the button.
+    await t.ensureVisible(find.byKey(const ValueKey('share-card-button')));
+    await pumpReal(t);
+    await t.tap(find.byKey(const ValueKey('share-card-button')));
+    await pumpReal(t);
+    expect(find.byKey(const Key('parent-gate-question')), findsOneWidget);
+    await passGate(t);
+    for (var i = 0; i < 10 && share.files.isEmpty; i++) {
+      await pumpReal(t, times: 1);
+    }
+    expect(share.files, ['chipchip-vo-chu-i.png']);
+    final subject = rendered.single as NotebookShare;
+    expect(subject.kidTitle, 'Bé Na');
+    expect(subject.page.glyph?.id, 'chu-i');
   });
 }

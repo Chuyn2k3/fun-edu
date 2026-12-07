@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Để ba mẹ lưu ảnh khoe giấy khen và trang vở của bé vào Ảnh.</string>
 	<key>CFBundleDisplayName</key>
 	<string>ChipChip</string>
 	<key>CFBundleExecutable</key>

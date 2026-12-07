@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../collection/notebook.dart';
 import '../../collection/notebook_pdf.dart';
+import '../../growth/share_card.dart';
 import '../../parent/parent_gate_route.dart';
 import '../../profile/kid_repository.dart';
 import '../../stroke/glyph.dart';
@@ -211,6 +212,16 @@ class _PageTile extends ConsumerWidget {
                   fontWeight: FontWeight.w800,
                   color: AppColors.textMuted,
                 ),
+              ),
+              const SizedBox(height: 12),
+              ShareCardButton(
+                subject: (ref) async {
+                  final repo = ref.read(kidRepositoryProvider);
+                  final id = await repo.currentKidId();
+                  final kid =
+                      (await repo.kids()).where((k) => k.id == id).firstOrNull;
+                  return NotebookShare(page: page, kidName: kid?.nickname ?? '');
+                },
               ),
             ],
           ),
