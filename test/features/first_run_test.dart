@@ -18,6 +18,7 @@ PrimaryButton _button(WidgetTester t, String label) =>
     t.widget<PrimaryButton>(find.widgetWithText(PrimaryButton, label));
 
 Future<void> _toConsent(WidgetTester t) async {
+  await skipHello(t);
   await t.tap(find.text('Tôi là ba mẹ'));
   await settle(t);
   await passGate(t);
@@ -28,11 +29,17 @@ void main() {
     testWidgets('fresh install walks gate, consent, profile at $size',
         (t) async {
       final db = await pumpRealApp(t, size: size);
+      // A fresh install opens on the kid's first letter, then the parents.
+      expect(find.byKey(const ValueKey('hello-title')), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await skipHello(t);
       expect(find.text('Dành cho ba mẹ'), findsOneWidget);
       expect(find.text('Chào ba mẹ!'), findsNothing);
       expect(t.takeException(), isNull);
 
-      await _toConsent(t);
+      await t.tap(find.text('Tôi là ba mẹ'));
+      await settle(t);
+      await passGate(t);
       expect(find.text('Chào ba mẹ!'), findsOneWidget);
       expect(find.textContaining('Chíp Chíp chỉ lưu tên gọi ở nhà'),
           findsOneWidget);
@@ -75,6 +82,7 @@ void main() {
 
   testWidgets('closing the gate stays on the parent screen', (t) async {
     await pumpRealApp(t);
+    await skipHello(t);
     await t.tap(find.text('Tôi là ba mẹ'));
     await settle(t);
     await t.tap(find.text('Đóng'));

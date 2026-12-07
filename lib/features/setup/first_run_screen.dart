@@ -20,12 +20,13 @@ import '../../ui/widgets/message_card.dart';
 import '../../ui/widgets/primary_button.dart';
 import '../online/online_consent_dialog.dart';
 import 'choose_mode_step.dart';
+import 'hello_trace_step.dart';
 import 'kid_profile_form.dart';
 
-enum _Step { gate, consent, chooseMode, profile }
+enum _Step { hello, gate, consent, chooseMode, profile }
 
-/// First launch: parent gate, consent, optional sign-in / guest choose,
-/// then the first kid's profile.
+/// First launch: the kid traces a first letter with Chíp, then the parent
+/// gate, consent, optional sign-in / guest choose, and the first kid's profile.
 class FirstRunScreen extends ConsumerStatefulWidget {
   const FirstRunScreen({super.key});
 
@@ -34,7 +35,7 @@ class FirstRunScreen extends ConsumerStatefulWidget {
 }
 
 class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
-  _Step _step = _Step.gate;
+  _Step _step = _Step.hello;
   bool _agreed = false;
   bool _opening = false;
   bool _signingIn = false;
@@ -47,7 +48,7 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
       _step = _Step.profile;
     } else {
       ref.read(kidRepositoryProvider).setting(consentAtKey).then((val) {
-        if (mounted && val != null && _step == _Step.gate) {
+        if (mounted && val != null && _beforeGate) {
           final onlineEnabled = ref.read(onlineConfigProvider).enabled;
           setState(() {
             _step = onlineEnabled ? _Step.chooseMode : _Step.profile;
@@ -56,6 +57,8 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
       });
     }
   }
+
+  bool get _beforeGate => _step == _Step.hello || _step == _Step.gate;
 
   void _say(String text) {
     showAppToast(context, text, kind: AppToastKind.info);
@@ -139,12 +142,14 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(sessionProvider, (_, next) {
-      if (_step == _Step.gate && next.valueOrNull?.linked == true) {
+      if (_beforeGate && next.valueOrNull?.linked == true) {
         setState(() => _step = _Step.profile);
       }
     });
     final onlineEnabled = ref.watch(onlineConfigProvider).enabled;
     final body = switch (_step) {
+      _Step.hello =>
+        HelloTraceStep(onDone: () => setState(() => _step = _Step.gate)),
       _Step.gate => _GateStep(onOpen: _openGate),
       _Step.consent => _ConsentStep(
           agreed: _agreed,

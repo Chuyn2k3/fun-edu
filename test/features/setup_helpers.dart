@@ -70,3 +70,9 @@ Future<void> passGate(WidgetTester t) async {
   await t.tap(find.text('Xác nhận'));
   await settle(t);
 }
+
+/// Leaves the first-run "trace a letter with Chíp" step for the parent steps.
+Future<void> skipHello(WidgetTester t) async {
+  await t.tap(find.byKey(const ValueKey('hello-skip')));
+  await settle(t);
+}

@@ -24,6 +24,7 @@ import '../../online/online_fakes.dart';
 import '../setup_helpers.dart';
 
 Future<void> _toConsent(WidgetTester t) async {
+  await skipHello(t);
   await t.tap(find.text('Tôi là ba mẹ'));
   await settle(t);
   await passGate(t);

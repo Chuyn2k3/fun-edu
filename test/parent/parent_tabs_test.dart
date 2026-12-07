@@ -350,7 +350,10 @@ void main() {
       expect(confirm().onPressed, isNotNull);
       await t.tap(find.widgetWithText(TextButton, 'Xóa hết'));
       await settle(t);
-      // The fresh-install flow starts with the parent gate, then consent.
+      // The fresh-install flow starts with Chíp's first letter, then the parent
+      // gate and consent.
+      expect(find.byKey(const ValueKey('hello-title')), findsOneWidget);
+      await skipHello(t);
       expect(find.text('Dành cho ba mẹ'), findsOneWidget);
       await t.tap(find.text('Tôi là ba mẹ'));
       await settle(t);
