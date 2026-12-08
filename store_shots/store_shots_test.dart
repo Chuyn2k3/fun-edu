@@ -27,11 +27,12 @@ import 'package:funedu/growth/review_prompt.dart';
 import 'package:funedu/learning/lesson_item.dart';
 import 'package:funedu/learning/today_lesson_provider.dart';
 import 'package:funedu/parent/screens/progress_tab.dart';
-import 'package:funedu/profile/avatars.dart';
 import 'package:funedu/profile/kid_repository.dart';
 import 'package:funedu/progress/progress_repository.dart';
+import 'package:funedu/screen_time/screen_time_service.dart';
 import 'package:funedu/stroke/glyph.dart';
 import 'package:funedu/stroke/glyph_repository.dart';
+import 'package:funedu/ui/assets.dart';
 import 'package:funedu/ui/theme/app_theme.dart';
 import 'package:funedu/ui/theme/tokens.dart';
 import 'package:funedu/voice/speaker.dart';
@@ -90,9 +91,11 @@ Glyph _glyph(String id) =>
 /// Shared sample data: one kid who has learned for a while.
 Future<AppDatabase> _sampleDb() async {
   final db = AppDatabase(NativeDatabase.memory());
-  final kid = await KidRepository(db)
-      .addKid(nickname: 'Na', avatar: kidAvatars[0], age: 5);
+  final kids = KidRepository(db);
+  final kid = await kids.addKid(nickname: 'Na', avatar: AppImages.chipMain, age: 5);
   final now = DateTime.now();
+  await ScreenTimeService(db, kids, now: () => now)
+      .addUsage(kid, const Duration(minutes: 12));
   for (var d = 0; d < 9; d++) {
     await db
         .into(db.lessonCompletions)
